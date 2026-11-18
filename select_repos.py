@@ -25,8 +25,15 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # CONFIG: check these against the actual AIDev files before running
 # ---------------------------------------------------------------------------
-PR_FILE = "all_pull_request.parquet"
-REPO_FILE = "all_repository.parquet"
+SCRIPT_DIR = Path(__file__).resolve().parent   # paths below are relative to this script's folder
+
+# Option A: read the AIDev tables straight from Hugging Face (needs: pip install huggingface_hub).
+# To use local copies instead, set these to the file names (e.g. "all_pull_request.parquet");
+# the script then looks next to this script and in a "data" subfolder, and falls back to
+# Hugging Face if they are not found.
+HF_DATASET = "hf://datasets/hao-li/AIDev"
+PR_FILE = f"{HF_DATASET}/all_pull_request.parquet"
+REPO_FILE = f"{HF_DATASET}/all_repository.parquet"
 
 # Column names. Run once with CHECK_COLUMNS_ONLY = True to print the real ones.
 COL_PR_REPO_ID = "repo_id"
@@ -36,15 +43,17 @@ COL_PR_CREATED_AT = "created_at"
 COL_PR_AGENT = "agent"
 COL_REPO_ID = "id"
 COL_REPO_FULL_NAME = "full_name"   # "owner/name"; used to build the clone URL
-COL_REPO_FORK = "fork"             # set to None if the column does not exist
+COL_REPO_FORK = "is_forked"        # set to None if the column does not exist
+COL_REPO_STARS = "stars"
+MIN_STARS = 0                      # e.g. 100 to match the curated AIDev subset; 0 = no filter
 
-CHECK_COLUMNS_ONLY = True          # set to False once the names above are correct
+CHECK_COLUMNS_ONLY = False         # columns already verified; set True to re-check
 
 MIN_CLOSED_PRS_FIRST_CUT = 10      # Pass A: loose cut on all closed PRs
 MIN_PRS_AFTER_FILE = 10            # Pass B: closed PRs opened while a context file existed
 MIN_PRS_BEFORE_FILE = 5            # for the optional within-repo baseline subset
 
-# set of common context file names
+# common context file names
 CONTEXT_FILES = [
     "AGENTS.md",
     "CLAUDE.md",
@@ -53,13 +62,43 @@ CONTEXT_FILES = [
 ]
 ROOT_ONLY = True                   # False also matches nested files, e.g. src/AGENTS.md
 
-CLONE_DIR = Path("repos")
-OUT_DIR = Path("out")
+STOP_BEFORE_CLONING = True        # first run: report the candidate count, then stop
+
+CLONE_DIR = SCRIPT_DIR / "repos"
+OUT_DIR = SCRIPT_DIR / "out"
 PARALLEL_CLONES = 8
 CLONE_TIMEOUT_SEC = 600
 
 
 # ---------------------------------------------------------------------------
+def load_table(name):
+    """Read a parquet file from Hugging Face, or from beside the script / a data/ subfolder."""
+    if name.startswith("hf://"):
+        print(f"Reading {name} from Hugging Face (this can take a few minutes) ...", flush=True)
+        try:
+            return pd.read_parquet(name)
+        except Exception as e:
+            sys.exit(f"Could not load {name}: {e}\n"
+                     f"Fix: run 'pip install huggingface_hub', check your internet connection, "
+                     f"or download the file from https://huggingface.co/datasets/hao-li/AIDev "
+                     f"into {SCRIPT_DIR} and set PR_FILE / REPO_FILE to its file name.")
+    p = Path(name)
+    candidates = [p] if p.is_absolute() else [SCRIPT_DIR / p, SCRIPT_DIR / "data" / p]
+    for c in candidates:
+        if c.exists():
+            print(f"Loading {c} ...", flush=True)
+            return pd.read_parquet(c)
+    remote = f"{HF_DATASET}/{p.name}"
+    print(f"{p.name} not found locally ({', '.join(str(c) for c in candidates)}).")
+    print(f"Reading it from Hugging Face instead: {remote} (this can take a few minutes) ...", flush=True)
+    try:
+        return pd.read_parquet(remote)
+    except Exception as e:
+        sys.exit(f"Could not load {p.name}: {e}\n"
+                 f"Fix: download it from https://huggingface.co/datasets/hao-li/AIDev "
+                 f"into {SCRIPT_DIR}, or run: pip install huggingface_hub")
+
+
 def log_funnel(funnel, step, repo_count, pr_count):
     funnel.append({"step": step, "repos": repo_count, "prs": pr_count})
     print(f"[funnel] {step}: {repo_count} repos, {pr_count} PRs")
@@ -125,8 +164,8 @@ def main():
     CLONE_DIR.mkdir(exist_ok=True)
     funnel = []
 
-    prs = pd.read_parquet(PR_FILE)
-    repos = pd.read_parquet(REPO_FILE)
+    prs = load_table(PR_FILE)
+    repos = load_table(REPO_FILE)
     check_columns(prs, repos)
     if CHECK_COLUMNS_ONLY:
         print("CHECK_COLUMNS_ONLY is True: set it to False to run the selection.")
@@ -141,9 +180,17 @@ def main():
     log_funnel(funnel, "Closed PRs", prs[COL_PR_REPO_ID].nunique(), len(prs))
 
     if COL_REPO_FORK:
-        repos = repos[~repos[COL_REPO_FORK].fillna(False).astype(bool)]
+        # Handles real booleans as well as strings such as "False"/"True"
+        is_fork = repos[COL_REPO_FORK].astype(str).str.strip().str.lower().isin(["true", "1", "yes"])
+        repos = repos[~is_fork]
     prs = prs[prs[COL_PR_REPO_ID].isin(repos[COL_REPO_ID])]
     log_funnel(funnel, "Non-fork repos", prs[COL_PR_REPO_ID].nunique(), len(prs))
+
+    if MIN_STARS > 0:
+        stars = pd.to_numeric(repos[COL_REPO_STARS], errors="coerce").fillna(0)
+        repos = repos[stars >= MIN_STARS]
+        prs = prs[prs[COL_PR_REPO_ID].isin(repos[COL_REPO_ID])]
+        log_funnel(funnel, f">= {MIN_STARS} stars", prs[COL_PR_REPO_ID].nunique(), len(prs))
 
     counts = prs.groupby(COL_PR_REPO_ID).size()
     candidate_ids = counts[counts >= MIN_CLOSED_PRS_FIRST_CUT].index
@@ -154,9 +201,28 @@ def main():
     candidate_names = id_to_name.loc[id_to_name.index.intersection(candidate_ids)].tolist()
 
     # ---------------- Pass B: clone and read history ----------------
-    print(f"Cloning {len(candidate_names)} repos ({PARALLEL_CLONES} at a time)...")
+    print(f"\n{len(candidate_names)} candidate repos to clone.")
+    cand = pd.DataFrame({"full_name": candidate_names})
+    cand["url"] = "https://github.com/" + cand["full_name"]
+    cand["closed_agentic_prs"] = cand["full_name"].map(
+        {id_to_name[i]: int(counts[i]) for i in candidate_ids if i in id_to_name.index})
+    cand.sort_values("closed_agentic_prs", ascending=False).to_csv(
+        OUT_DIR / "candidate_repos.csv", index=False)
+    print(f"Candidate list written to {OUT_DIR / 'candidate_repos.csv'}")
+    if STOP_BEFORE_CLONING:
+        pd.DataFrame(funnel).to_csv(OUT_DIR / "funnel.csv", index=False)
+        print("STOP_BEFORE_CLONING is True: stopping here. "
+              "Set it to False (or tighten the Pass A filters) and rerun.")
+        return
+
+    print(f"Cloning ({PARALLEL_CLONES} at a time); already-cloned repos are skipped...")
+    results = []
     with ThreadPoolExecutor(PARALLEL_CLONES) as pool:
-        results = list(pool.map(clone, candidate_names))
+        for i, res in enumerate(pool.map(clone, candidate_names), 1):
+            results.append(res)
+            if i % 25 == 0 or i == len(candidate_names):
+                failed = sum(1 for _, ok, _ in results if not ok)
+                print(f"  cloned {i}/{len(candidate_names)} ({failed} failed)", flush=True)
     failures = [{"full_name": n, "error": e} for n, ok, e in results if not ok]
     pd.DataFrame(failures).to_csv(OUT_DIR / "clone_failures.csv", index=False)
     cloned = [n for n, ok, _ in results if ok]
