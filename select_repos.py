@@ -36,6 +36,7 @@ PR_FILE = f"{HF_DATASET}/all_pull_request.parquet"
 REPO_FILE = f"{HF_DATASET}/all_repository.parquet"
 
 # Column names. Run once with CHECK_COLUMNS_ONLY = True to print the real ones.
+COL_PR_ID = "id"
 COL_PR_REPO_ID = "repo_id"
 COL_PR_STATE = "state"
 COL_PR_MERGED_AT = "merged_at"
@@ -45,7 +46,7 @@ COL_REPO_ID = "id"
 COL_REPO_FULL_NAME = "full_name"   # "owner/name"; used to build the clone URL
 COL_REPO_FORK = "is_forked"        # set to None if the column does not exist
 COL_REPO_STARS = "stars"
-MIN_STARS = 0                      # e.g. 100 to match the curated AIDev subset; 0 = no filter
+MIN_STARS = 100                      # e.g. 100 to match the curated AIDev subset; 0 = no filter
 
 CHECK_COLUMNS_ONLY = False         # columns already verified; set True to re-check
 
@@ -53,7 +54,6 @@ MIN_CLOSED_PRS_FIRST_CUT = 10      # Pass A: loose cut on all closed PRs
 MIN_PRS_AFTER_FILE = 10            # Pass B: closed PRs opened while a context file existed
 MIN_PRS_BEFORE_FILE = 5            # for the optional within-repo baseline subset
 
-# common context file names
 CONTEXT_FILES = [
     "AGENTS.md",
     "CLAUDE.md",
@@ -71,12 +71,16 @@ CLONE_TIMEOUT_SEC = 600
 
 
 # ---------------------------------------------------------------------------
-def load_table(name):
-    """Read a parquet file from Hugging Face, or from beside the script / a data/ subfolder."""
+def load_table(name, columns=None):
+    """Read a parquet file from Hugging Face, or from beside the script / a data/ subfolder.
+
+    Only the listed columns are loaded: the PR table's title and body text alone need
+    many GB of memory, and the script never uses them.
+    """
     if name.startswith("hf://"):
         print(f"Reading {name} from Hugging Face (this can take a few minutes) ...", flush=True)
         try:
-            return pd.read_parquet(name)
+            return pd.read_parquet(name, columns=columns)
         except Exception as e:
             sys.exit(f"Could not load {name}: {e}\n"
                      f"Fix: run 'pip install huggingface_hub', check your internet connection, "
@@ -87,12 +91,12 @@ def load_table(name):
     for c in candidates:
         if c.exists():
             print(f"Loading {c} ...", flush=True)
-            return pd.read_parquet(c)
+            return pd.read_parquet(c, columns=columns)
     remote = f"{HF_DATASET}/{p.name}"
     print(f"{p.name} not found locally ({', '.join(str(c) for c in candidates)}).")
     print(f"Reading it from Hugging Face instead: {remote} (this can take a few minutes) ...", flush=True)
     try:
-        return pd.read_parquet(remote)
+        return pd.read_parquet(remote, columns=columns)
     except Exception as e:
         sys.exit(f"Could not load {p.name}: {e}\n"
                  f"Fix: download it from https://huggingface.co/datasets/hao-li/AIDev "
@@ -164,8 +168,12 @@ def main():
     CLONE_DIR.mkdir(exist_ok=True)
     funnel = []
 
-    prs = load_table(PR_FILE)
-    repos = load_table(REPO_FILE)
+    pr_cols = [COL_PR_ID, COL_PR_REPO_ID, COL_PR_STATE, COL_PR_MERGED_AT,
+               COL_PR_CREATED_AT, COL_PR_AGENT]
+    repo_cols = [COL_REPO_ID, COL_REPO_FULL_NAME] + \
+                [c for c in (COL_REPO_FORK, COL_REPO_STARS) if c]
+    prs = load_table(PR_FILE, columns=pr_cols)
+    repos = load_table(REPO_FILE, columns=repo_cols)
     check_columns(prs, repos)
     if CHECK_COLUMNS_ONLY:
         print("CHECK_COLUMNS_ONLY is True: set it to False to run the selection.")
@@ -173,8 +181,11 @@ def main():
 
     # ---------------- Pass A: metadata filters ----------------
     log_funnel(funnel, "All AIDev PRs", prs[COL_PR_REPO_ID].nunique(), len(prs))
+    dates = pd.to_datetime(prs[COL_PR_CREATED_AT], utc=True, errors="coerce")
+    print(f"PR creation dates in this AIDev snapshot: {dates.min()} to {dates.max()}")
+    del dates
 
-    prs = prs[prs[COL_PR_STATE] == "closed"].copy()
+    prs = prs[prs[COL_PR_STATE] == "closed"].reset_index(drop=True)
     prs["merged"] = prs[COL_PR_MERGED_AT].notna().astype(int)
     prs[COL_PR_CREATED_AT] = pd.to_datetime(prs[COL_PR_CREATED_AT], utc=True)
     log_funnel(funnel, "Closed PRs", prs[COL_PR_REPO_ID].nunique(), len(prs))
