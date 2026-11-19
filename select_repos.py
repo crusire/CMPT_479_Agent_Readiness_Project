@@ -46,7 +46,7 @@ COL_REPO_ID = "id"
 COL_REPO_FULL_NAME = "full_name"   # "owner/name"; used to build the clone URL
 COL_REPO_FORK = "is_forked"        # set to None if the column does not exist
 COL_REPO_STARS = "stars"
-MIN_STARS = 100                      # e.g. 100 to match the curated AIDev subset; 0 = no filter
+MIN_STARS = 500                      # e.g. 100 to match the curated AIDev subset; 0 = no filter
 
 CHECK_COLUMNS_ONLY = False         # columns already verified; set True to re-check
 
@@ -62,7 +62,8 @@ CONTEXT_FILES = [
 ]
 ROOT_ONLY = True                   # False also matches nested files, e.g. src/AGENTS.md
 
-STOP_BEFORE_CLONING = True        # first run: report the candidate count, then stop
+STOP_BEFORE_CLONING = False        # first run: report the candidate count, then stop
+SHALLOW_SINCE = "2024-06-01"      # clone history only from this date (before the earliest AIDev PR)
 
 CLONE_DIR = SCRIPT_DIR / "repos"
 OUT_DIR = SCRIPT_DIR / "out"
@@ -134,7 +135,8 @@ def clone(full_name):
     url = f"https://github.com/{full_name}.git"
     try:
         r = subprocess.run(
-            ["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout", url, str(target)],
+            ["git", "clone", "--quiet", "--filter=blob:none", f"--shallow-since={SHALLOW_SINCE}",
+            "--no-checkout", url, str(target)],
             capture_output=True, text=True, timeout=CLONE_TIMEOUT_SEC,
             env={"GIT_TERMINAL_PROMPT": "0", **dict(__import__("os").environ)},
         )
