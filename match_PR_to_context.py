@@ -75,7 +75,7 @@ def repo_dir(full_name):
 
 def git(full_name, *args):
     r = subprocess.run(["git", "-C", str(repo_dir(full_name)), *args],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip()[:200])
     return r.stdout
