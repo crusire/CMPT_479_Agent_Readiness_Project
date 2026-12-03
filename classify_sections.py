@@ -1,7 +1,7 @@
 """
 Phase 3: classify context-file content with the Chondamrongkul et al. taxonomy.
 
-Run the steps in order:
+Phase 3 in order:
 
   python classify_sections.py split      split every file version into sections; write the
                                          codebook and a 100-section hand-labeling sheet
@@ -105,10 +105,13 @@ PAPER_BOUNDARY_RULE = (
 
 # Added by this study (not from the paper). Report these in the methods section.
 ADDED_RULES = [
-    "Instructions telling the agent how to behave (\"always\", \"never\", \"before you commit, "
-    "run X\", tool or permission limits, planning steps) are Agent-Specific Rules, following "
-    "the paper's Table I example. Descriptions of the project's own process (commit format, "
-    "PR rules, how CI runs, how tests are run) are Workflow & Process. A section can be both.",
+    "Agent-Specific Rules govern the agent's own behaviour: steps it must take before acting "
+    "(e.g., \"run make lint before proposing a commit\", the paper's Table I example), planning, "
+    "sub-agents, tool use and permission limits. Imperative wording alone (\"always\", "
+    "\"never\", \"avoid\") does not make a rule agent-specific: rules about how the code "
+    "itself is written are Coding Style. Descriptions of the project's own process (commit "
+    "format, PR rules, how CI runs, how tests are run) are Workflow & Process. A section can "
+    "be more than one.",
     "A list of build, run or test commands is Workflow & Process.",
     "A list of the technology stack (languages, frameworks, databases, services) is "
     "Architecture.",
@@ -228,17 +231,16 @@ def call_llm(prompt):
     if LLM_PROVIDER == "anthropic":
         import anthropic
         client = anthropic.Anthropic()
-        r = client.messages.create(model=LLM_MODEL, max_tokens=2000, temperature=0,
+        r = client.messages.create(model=LLM_MODEL, max_tokens=4000,
                                    messages=[{"role": "user", "content": prompt}])
-        return r.content[0].text
-    if LLM_PROVIDER == "openai":
+        return "".join(b.text for b in r.content if b.type == "text")
+##    if LLM_PROVIDER == "openai":
         from openai import OpenAI
         client = OpenAI()
         r = client.chat.completions.create(model=LLM_MODEL, temperature=0,
                                            messages=[{"role": "user", "content": prompt}])
         return r.choices[0].message.content
-    sys.exit(f"Unknown LLM_PROVIDER: {LLM_PROVIDER}")
-
+  ##
 
 def parse_labels(reply, ids):
     m = re.search(r"\{.*\}", reply, re.S)
@@ -401,4 +403,3 @@ if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in STEPS:
         sys.exit("Usage: python classify_sections.py [split | validate | classify | join]")
     STEPS[sys.argv[1]]()
-    
