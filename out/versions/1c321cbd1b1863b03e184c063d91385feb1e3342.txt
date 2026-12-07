@@ -1,0 +1,407 @@
+# AGENTS.md
+
+Implementation guide for coding agents working on Spacebot. Read `RUST_STYLE_GUIDE.md` before writing any code.
+
+## What Spacebot Is
+
+A Rust agentic system where every LLM process has a dedicated role and delegation is the only way work gets done. It replaces the monolithic session model (one LLM thread doing conversation + thinking + tool execution + memory retrieval + compaction) with specialized processes that only do one thing.
+
+Single binary. No server dependencies. Runs on tokio. All data lives in embedded databases in a local data directory.
+
+**Stack:** Rust (edition 2024), tokio, Rig (v0.30.0, agentic loop framework), SQLite (sqlx), LanceDB (embedded vector + FTS), redb (embedded key-value).
+
+## JavaScript Tooling (Critical)
+
+- For UI work in `spacebot/interface/`, use `bun` for all JS/TS package management and scripts.
+- **NEVER** use `npm`, `pnpm`, or `yarn` in this repo unless the user explicitly asks for one.
+- Standard commands:
+  - `bun install`
+  - `bun run dev`
+  - `bun run build`
+  - `bun run test`
+  - `bunx <tool>` (instead of `npx <tool>`)
+
+## Migration Safety
+
+- **NEVER edit an existing migration file in place** once it has been committed or applied in any environment.
+- Treat migration files as immutable; modifying historical migrations causes checksum mismatches and can block startup.
+- For schema changes, always create a new migration with a new timestamp/version.
+
+## Delivery Gates (Mandatory)
+
+Run these checks in this order for code changes before pushing or updating a PR:
+
+1. `just preflight` â€” validate git/remote/auth state and avoid push-loop churn.
+2. `just gate-pr` â€” enforce formatting, compile checks, migration safety, lib tests, and integration test compile.
+
+If `just` is unavailable, run the equivalent scripts directly in the same order: `./scripts/preflight.sh` then `./scripts/gate-pr.sh`.
+
+Additional rules:
+
+- If the same command fails twice in one session, stop rerunning it blindly. Capture root cause and switch strategy.
+- For every external review finding marked P1/P2, add a targeted verification command in the final handoff.
+- For changes in async/stateful paths (worker lifecycle, cancellation, retrigger, recall cache behavior), include explicit race/terminal-state reasoning in the PR summary and run targeted tests in addition to `just gate-pr`.
+- Do not push if any gate is red.
+
+## Architecture Overview
+
+Five process types. Every LLM process is a Rig `Agent<SpacebotModel, SpacebotHook>`. They differ in system prompt, tools, history, and hooks.
+
+### Channels
+
+The user-facing LLM process. One per conversation (Telegram DM, Discord thread, etc). Has soul, identity, personality. Talks to the user. Delegates everything else.
+
+A channel does NOT: execute tasks directly, search memories itself, do heavy tool work.
+
+The channel is always responsive â€” never blocked by work, never frozen by compaction. When it needs to think, it branches. When it needs work done, it spawns a worker. When context gets full, the compactor has already handled it.
+
+**Tools:** reply, branch, spawn_worker, route, cancel, skip, react  
+**Context:** Conversation history + compaction summaries + status block  
+**History:** Persistent `Vec<Message>`, passed via `agent.prompt().with_history(&mut history)`
+
+### Branches
+
+A fork of the channel's context that goes off to think. Has the channel's full conversation history â€” same context, same memories, same understanding. Operates independently. The channel never sees the working, only the conclusion.
+
+Creating a branch is `let branch_history = channel_history.clone()`.
+
+The branch result is injected into the channel's history as a distinct message type. Then the branch is deleted. Multiple branches can run concurrently per channel (configurable limit). First done, first incorporated.
+
+**Tools:** memory_recall, memory_save, channel_recall, spawn_worker  
+**Context:** Clone of channel history at fork time  
+**Lifecycle:** Short-lived. Returns a conclusion, then deleted.
+
+### Workers
+
+Independent process that does a job. Gets a specific task, a focused system prompt, and task-appropriate tools. No channel context, no soul, no personality.
+
+Two kinds:
+- **Fire-and-forget:** Does a job and returns a result. Memory recall, summarization, one-shot tasks.
+- **Interactive:** Long-running, accepts follow-up input from the channel. Coding sessions, complex multi-step tasks.
+
+Workers are pluggable. A worker can be:
+- A Rig agent with shell/file/exec tools
+- An OpenCode subprocess
+- Any external process that accepts a task and reports status
+
+**Tools:** shell, file, exec, set_status (varies by worker type)  
+**Context:** Fresh prompt + task description. No channel history.  
+**Lifecycle:** Fire-and-forget or long-running. Reports status via `set_status` tool.
+
+### The Compactor
+
+NOT an LLM process. A programmatic monitor per channel. Watches context size and triggers compaction before the channel fills up.
+
+Tiered thresholds:
+- **>80%** â€” background compaction worker (summarize + extract memories)
+- **>85%** â€” aggressive summarization
+- **>95%** â€” emergency truncation (no LLM, just drop oldest turns)
+
+The compaction worker runs alongside the channel without blocking it. Compacted summaries stack at the top of the context window.
+
+### The Cortex
+
+System-level observer. Primary job: generate the **memory bulletin** â€” a periodically refreshed, LLM-curated summary of the agent's current knowledge. Runs on a configurable interval (default 60 min), uses `memory_recall` to query across multiple dimensions (identity, events, decisions, preferences), synthesizes into a ~500 word briefing cached in `RuntimeConfig::memory_bulletin`. Every channel reads this on every turn via `ArcSwap`.
+
+Also observes system-wide signals for future health monitoring and memory consolidation.
+
+**Tools (bulletin generation):** memory_recall, memory_save  
+**Tools (future health monitoring):** memory_consolidate, system_monitor  
+**Context:** Fresh per bulletin run. No compaction needed.
+
+### Status Injection
+
+Every turn, the channel gets a live status block injected into its context â€” active workers, recently completed work, branch states. Workers set their own status via `set_status` tool. Short branches are invisible (only appear if running >3s).
+
+### Cron Jobs
+
+Database-stored scheduled tasks. Each cron job has a prompt, interval, delivery target, and optional active hours. When a timer fires, it gets a fresh short-lived channel with full branching and worker capabilities. Multiple cron jobs run independently and concurrently.
+
+## Key Types
+
+```
+SpacebotModel          â€” custom CompletionModel impl, routes through LlmManager
+SpacebotHook           â€” PromptHook impl for channels/branches/workers (status, usage, cancellation)
+CortexHook             â€” PromptHook impl for cortex (system observation)
+ProcessType            â€” enum: Channel, Branch, Worker
+ProcessEvent           â€” tagged enum for inter-process events
+Channel (struct)       â€” owns history, spawns branches, routes to workers
+WorkerState            â€” state machine: Running, WaitingForInput, Done, Failed
+Memory                 â€” content + type + importance + timestamps + source + associations
+MemoryType             â€” enum: Fact, Preference, Decision, Identity, Event, Observation
+ChannelId              â€” Arc<str> type alias
+AgentDeps              â€” dependency bundle (memory_store, llm_manager, tool_server, event_tx)
+LlmManager             â€” holds provider clients, routes by model name
+DecryptedSecret        â€” secret wrapper, redacts in Debug/Display
+CronConfig             â€” prompt + interval + active_hours + notify
+```
+
+## Module Map
+
+```
+src/
+â”œâ”€â”€ main.rs             â€” CLI entry, config loading, startup
+â”œâ”€â”€ lib.rs              â€” re-exports, shared types
+â”œâ”€â”€ config.rs           â€” configuration loading/validation
+â”œâ”€â”€ error.rs            â€” top-level Error enum wrapping domain errors
+â”‚
+â”œâ”€â”€ llm.rs              â†’ llm/
+â”‚   â”œâ”€â”€ manager.rs      â€” LlmManager: provider routing, model resolution, fallback chains
+â”‚   â”œâ”€â”€ model.rs        â€” SpacebotModel: CompletionModel impl
+â”‚   â”œâ”€â”€ routing.rs      â€” RoutingConfig: process-type defaults, task-type overrides, fallbacks
+â”‚   â””â”€â”€ providers.rs    â€” provider client init (Anthropic, OpenAI, etc.)
+â”‚
+â”œâ”€â”€ agent.rs            â†’ agent/
+â”‚   â”œâ”€â”€ channel.rs      â€” Channel: user-facing conversation
+â”‚   â”œâ”€â”€ branch.rs       â€” Branch: fork context, think, return result
+â”‚   â”œâ”€â”€ worker.rs       â€” Worker: fire-and-forget + interactive management
+â”‚   â”œâ”€â”€ compactor.rs    â€” Compactor: programmatic context monitor
+â”‚   â”œâ”€â”€ cortex.rs       â€” Cortex: system-level observer
+â”‚   â””â”€â”€ status.rs       â€” StatusBlock: live status snapshot
+â”‚
+â”œâ”€â”€ hooks.rs            â†’ hooks/
+â”‚   â”œâ”€â”€ spacebot.rs     â€” SpacebotHook: channels/branches/workers
+â”‚   â””â”€â”€ cortex.rs       â€” CortexHook: cortex observation
+â”‚
+â”œâ”€â”€ tools.rs            â†’ tools/
+â”‚   â”œâ”€â”€ reply.rs        â€” send message to user (channel only)
+â”‚   â”œâ”€â”€ branch_tool.rs  â€” fork context and think (channel only)
+â”‚   â”œâ”€â”€ spawn_worker.rs â€” create new worker (channel + branch)
+â”‚   â”œâ”€â”€ route.rs        â€” send follow-up to active worker (channel only)
+â”‚   â”œâ”€â”€ cancel.rs       â€” cancel worker or branch (channel only)
+â”‚   â”œâ”€â”€ skip.rs         â€” opt out of responding (channel only)
+â”‚   â”œâ”€â”€ react.rs        â€” add emoji reaction (channel only)
+â”‚   â”œâ”€â”€ memory_save.rs  â€” write memory to store (branch + cortex + compactor)
+â”‚   â”œâ”€â”€ memory_recall.rsâ€” search + curate memories (branch only)
+â”‚   â”œâ”€â”€ channel_recall.rsâ€” retrieve transcript from other channels (branch only)
+â”‚   â”œâ”€â”€ set_status.rs   â€” update worker status (workers only)
+â”‚   â”œâ”€â”€ shell.rs        â€” execute shell commands (task workers)
+â”‚   â”œâ”€â”€ file.rs         â€” read/write/list files (task workers)
+â”‚   â”œâ”€â”€ exec.rs         â€” run subprocess (task workers)
+â”‚   â”œâ”€â”€ browser.rs      â€” web browsing (task workers)
+â”‚   â””â”€â”€ cron.rs         â€” cron management (channel only)
+â”‚
+â”œâ”€â”€ memory.rs           â†’ memory/
+â”‚   â”œâ”€â”€ store.rs        â€” MemoryStore: CRUD + graph ops (SQLite)
+â”‚   â”œâ”€â”€ types.rs        â€” Memory, Association, MemoryType, RelationType
+â”‚   â”œâ”€â”€ search.rs       â€” hybrid search (vector + FTS + RRF + graph traversal)
+â”‚   â”œâ”€â”€ lance.rs        â€” LanceDB table management, embedding storage
+â”‚   â”œâ”€â”€ embedding.rs    â€” embedding generation via LlmManager
+â”‚   â””â”€â”€ maintenance.rs  â€” decay, prune, merge, reindex
+â”‚
+â”œâ”€â”€ messaging.rs        â†’ messaging/
+â”‚   â”œâ”€â”€ traits.rs       â€” Messaging trait + MessagingDyn companion
+â”‚   â”œâ”€â”€ manager.rs      â€” MessagingManager: start all, fan-in, route outbound
+â”‚   â”œâ”€â”€ discord.rs      â€” Discord adapter
+â”‚   â”œâ”€â”€ telegram.rs     â€” Telegram adapter
+â”‚   â””â”€â”€ webhook.rs      â€” Webhook receiver (programmatic access)
+â”‚
+â”œâ”€â”€ conversation.rs     â†’ conversation/
+â”‚   â”œâ”€â”€ history.rs      â€” conversation persistence (SQLite)
+â”‚   â””â”€â”€ context.rs      â€” context assembly (prompt + identity + memories + status)
+â”‚
+â”œâ”€â”€ cron.rs             â†’ cron/
+â”‚   â”œâ”€â”€ scheduler.rs    â€” timer management
+â”‚   â””â”€â”€ store.rs        â€” cron CRUD (SQLite)
+â”‚
+â”œâ”€â”€ identity.rs         â†’ identity/
+â”‚   â””â”€â”€ files.rs        â€” load SOUL.md, IDENTITY.md, USER.md
+â”‚
+â”œâ”€â”€ secrets.rs          â†’ secrets/
+â”‚   â””â”€â”€ store.rs        â€” encrypted credentials (AES-256-GCM, redb)
+â”‚
+â”œâ”€â”€ settings.rs         â†’ settings/
+â”‚   â””â”€â”€ store.rs        â€” key-value settings (redb)
+â”‚
+â””â”€â”€ db.rs               â†’ db/
+    â””â”€â”€ migrations.rs   â€” SQLite migrations
+```
+
+Module roots (e.g., `src/memory.rs`) contain `mod` declarations and re-exports. Never create `mod.rs` files.
+
+Tools are organized by function, not by consumer. Which processes get which tools is configured via factory functions in `tools.rs`.
+
+## Three Databases
+
+Each doing what it's best at. No server processes.
+
+**SQLite** (via sqlx) â€” relational data: conversations, memory graph, cron jobs. Queries with joins, ordering, filtering. Migrations in `migrations/`.
+
+**LanceDB** â€” vector/search data: embeddings (HNSW), full-text search (Tantivy), hybrid search (RRF). Joined to SQLite on memory ID.
+
+**redb** â€” key-value config: settings, encrypted secrets. Separate from SQLite so config can be backed up independently.
+
+Actual queries live in the modules that use them â€” `memory/store.rs` has graph queries, `memory/lance.rs` has search, `conversation/history.rs` has conversation queries. The `db/` module is just connection setup and migration running.
+
+## Memory System
+
+Memories are structured objects, not files. Every memory is a row in SQLite with typed metadata and graph connections, paired with a vector embedding in LanceDB.
+
+**Types:** Fact, Preference, Decision, Identity, Event, Observation.
+
+**Graph edges:** RelatedTo, Updates, Contradicts, CausedBy, PartOf. Auto-associated on creation via similarity search. >0.9 similarity marks as `Updates`.
+
+**Three creation paths:**
+1. Branch-initiated (during conversation) â€” branch uses `memory_save` tool
+2. Compactor-initiated (during compaction) â€” extract memories from context being compacted
+3. Cortex-initiated (system-level) â€” consolidation, observations
+
+**Recall flow:** Branch â†’ recall tool â†’ hybrid search (vector + FTS + RRF + graph traversal) â†’ curate â†’ return clean results. The channel never sees raw search results.
+
+**Importance:** Score 0-1. Influenced by explicit importance, access frequency, recency, graph centrality. Identity memories exempt from decay.
+
+**Identity files** (SOUL.md, IDENTITY.md, USER.md) are loaded from disk into system prompts. They are NOT graph memories.
+
+## Rig Integration
+
+Every LLM process is a Rig `Agent`. Key patterns:
+
+**Agent construction:**
+```rust
+let agent = AgentBuilder::new(model.clone())
+    .preamble(&system_prompt)
+    .hook(SpacebotHook::new(process_id, process_type, event_tx.clone()))
+    .tool_server_handle(tools.clone())
+    .default_max_turns(50)
+    .build();
+```
+
+**History is external**, passed on each call:
+```rust
+let response = agent.prompt(&user_message)
+    .with_history(&mut history)
+    .max_turns(5)
+    .await?;
+```
+
+**Branching is a clone:**
+```rust
+let branch_history = channel_history.clone();
+```
+
+**Custom CompletionModel** â€” `SpacebotModel` routes through `LlmManager`. We don't use Rig's built-in provider clients.
+
+**PromptHook** â€” `SpacebotHook` sends `ProcessEvent`s for status reporting, usage tracking, cancellation. Returns `Continue`, `Terminate`, or `Skip`.
+
+**ToolServer topology:**
+- Per-channel `ToolServer` (no memory tools, just channel action tools added per turn)
+- Per-branch `ToolServer` with memory tools (memory_save, memory_recall)
+- Per-worker `ToolServer` with task-specific tools (shell, file, exec)
+- Per-cortex `ToolServer` with memory_save
+
+**Max turns:** Rig defaults to 0 (single call). Always set explicitly.
+- Workers: `max_turns(50)` â€” many iterations
+- Branches: `max_turns(10)` â€” a few iterations
+- Channels: `max_turns(5)` â€” typically 1-3 turns
+
+**Error recovery:** Rig returns chat history in `MaxTurnsError` and `PromptCancelled`. Use this for worker timeout, cancellation, budget enforcement.
+
+**We don't use:** Rig's built-in provider clients, RAG/vector store integrations, Agent-as-Tool, Pipeline system.
+
+## Build Order
+
+Phase 1 â€” Foundation:
+1. `error.rs` â€” top-level Error enum
+2. `config.rs` â€” configuration loading
+3. `db/` â€” SQLite + LanceDB + redb connection setup, migrations
+4. `llm/` â€” SpacebotModel, LlmManager, provider init
+5. `main.rs` â€” startup, config loading, database init
+
+Phase 2 â€” Memory:
+1. `memory/types.rs` â€” Memory, Association, MemoryType, RelationType
+2. `memory/store.rs` â€” MemoryStore CRUD + graph operations
+3. `memory/lance.rs` â€” LanceDB table management, embedding storage
+4. `memory/embedding.rs` â€” embedding generation
+5. `memory/search.rs` â€” hybrid search (vector + FTS + RRF + graph traversal)
+6. `memory/maintenance.rs` â€” decay, prune, merge, reindex
+
+Phase 3 â€” Agent Core:
+1. `hooks/spacebot.rs` â€” SpacebotHook (ProcessEvent sending)
+2. `agent/status.rs` â€” StatusBlock
+3. `tools/` â€” implement tools (start with memory_save, memory_recall, set_status)
+4. `agent/worker.rs` â€” Worker lifecycle (fire-and-forget first, interactive later)
+5. `agent/branch.rs` â€” Branch (fork, think, return result)
+6. `agent/channel.rs` â€” Channel (message handling, branching, worker management, status injection)
+7. `agent/compactor.rs` â€” Compactor (threshold monitor, compaction worker spawning)
+
+Phase 4 â€” System:
+1. `identity/` â€” load identity files
+2. `conversation/` â€” history persistence, context assembly
+3. `prompts/` â€” system prompt files for each process type
+4. `agent/cortex.rs` â€” Cortex
+5. `hooks/cortex.rs` â€” CortexHook
+6. `cron/` â€” scheduler + store
+
+Phase 5 â€” Messaging:
+1. `messaging/traits.rs` â€” Messaging trait + MessagingDyn
+2. `messaging/manager.rs` â€” MessagingManager (fan-in, routing)
+3. `messaging/webhook.rs` â€” Webhook receiver (for testing + programmatic access)
+4. `messaging/telegram.rs` â€” Telegram
+5. `messaging/discord.rs` â€” Discord
+
+Phase 6 â€” Hardening:
+1. `secrets/` â€” encrypted credential storage
+2. `settings/` â€” key-value settings
+3. Leak detection (scan tool output via SpacebotHook)
+4. Workspace path guards (reject writes to identity/memory paths)
+5. Circuit breaker for cron jobs and background tasks
+
+## Anti-Patterns
+
+**Don't block the channel.** The channel never waits on branches, workers, or compaction. If you're writing code where the channel awaits a branch result before responding, the design is wrong.
+
+**Don't dump raw search results into channel context.** Memory recall goes through a branch, which curates. The channel gets clean conclusions, not 50 raw database rows.
+
+**Don't give workers channel context.** Workers get a fresh prompt and a task. If a worker needs conversation context, that's a branch, not a worker.
+
+**Don't make the compactor an LLM process.** The compactor is programmatic â€” it watches a number (context token count) and spawns workers. The LLM work happens in the compaction worker it spawns.
+
+**Don't store prompts as string constants in Rust.** System prompts live in `prompts/` as markdown files. Load at startup or on demand.
+
+**Don't create `mod.rs` files.** Use `src/memory.rs` as the module root, not `src/memory/mod.rs`.
+
+**Don't silently discard errors.** No `let _ =` on Results. Handle them, log them, or propagate them. The only exception is `.ok()` on channel sends where the receiver may be dropped.
+
+**Don't use `#[async_trait]`.** Use native RPITIT for async traits. Only add a companion `Dyn` trait when you actually need `dyn Trait`.
+
+**Don't create many small files.** Implement functionality in existing files unless it's a new logical component.
+
+**Don't abbreviate variable names.** `queue` not `q`, `message` not `msg`, `channel` not `ch`. Common abbreviations like `config` are fine.
+
+**Don't add new features without updating existing docs.** When a feature change affects user-facing configuration, behaviour, or architecture, update the relevant existing documentation (`README.md`, `docs/`) in the same commit or PR. Don't create new doc files for this â€” update what's already there.
+
+## Patterns to Implement
+
+These are validated patterns from research (see `docs/research/pattern-analysis.md`). Implement them when building the relevant module.
+
+**Tool nudging:** When an LLM responds with text instead of tool calls in the first 2 iterations, inject "Please proceed and use the available tools." Implement in `SpacebotHook.on_completion_response()`. Workers benefit most.
+
+**Fire-and-forget DB writes:** `tokio::spawn` for conversation history saves, memory writes, worker log persistence. User gets their response immediately.
+
+**Tiered compaction:** >80% background, >85% aggressive, >95% emergency truncation. The compactor uses these thresholds.
+
+**Hybrid search with RRF:** Vector similarity + full-text search, merged via Reciprocal Rank Fusion (`score = sum(1/(60 + rank))`). RRF works on ranks, not raw scores.
+
+**Leak detection:** Regex patterns for API keys, tokens, PEM keys. Scan in `SpacebotHook.on_tool_result()` (after execution) and before outbound HTTP (block exfiltration).
+
+**Workspace path guard:** File tools reject writes to identity/memory paths with an error directing the LLM to the correct tool.
+
+**Circuit breaker:** Auto-disable recurring tasks after 3 consecutive failures. Apply to cron jobs, maintenance workers, cortex routines.
+
+**Config resolution:** `env > DB > default` with per-subsystem `resolve()` methods.
+
+**Error-as-result for tools:** Tool errors are returned as structured results, not panics. The LLM sees the error and can recover.
+
+**Worker state machine:** Validate transitions with `can_transition_to()` using `matches!`. Illegal transitions are runtime errors, not silent bugs.
+
+## Reference Docs
+
+- `README.md` â€” full architecture design
+- `RUST_STYLE_GUIDE.md` â€” coding conventions (read this first)
+- `docs/memory.md` â€” memory system design
+- `docs/research/rig-integration.md` â€” how Spacebot maps onto Rig
+- `docs/research/repo-structure.md` â€” module layout rationale
+- `docs/research/pattern-analysis.md` â€” patterns to adopt/adapt/skip
+- `docs/messaging.md` â€” messaging system design (Discord, Telegram, webhook)
+- `docs/routing.md` â€” model routing design (process-type defaults, task-type overrides, fallbacks)
+- `docs/daemon.md` â€” daemon mode, IPC, CLI subcommands

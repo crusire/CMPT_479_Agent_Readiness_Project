@@ -1,0 +1,172 @@
+# vphone-cli
+
+Virtual iPhone boot tool using Apple's Virtualization.framework with PCC research VMs.
+
+## Quick Reference
+
+- **Build:** `make build`
+- **Boot (GUI):** `make boot`
+- **Boot (DFU):** `make boot_dfu`
+- **All targets:** `make help`
+- **Python venv:** `make setup_venv` (installs to `.venv/`, activate with `source .venv/bin/activate`)
+- **Platform:** macOS 15+ (Sequoia), SIP/AMFI disabled
+- **Language:** Swift 6.0 (SwiftPM), private APIs via [Dynamic](https://github.com/mhdhejazi/Dynamic)
+- **Python deps:** `capstone`, `keystone-engine`, `pyimg4` (see `requirements.txt`)
+
+## Workflow Rules
+
+- Do not create, read, or update `/TODO.md`.
+- Ignore `/TODO.md` if it exists locally; it is intentionally not part of the repo workflow anymore.
+- Track plan, progress, assumptions, blockers, and next actions in commit history, code comments when warranted, and current research docs instead of a repo TODO file.
+
+For any changes applying new patches, also update research/0_binary_patch_comparison.md. Dont forget this.
+
+## Local Skills
+
+- If working on kernel analysis, symbolication lookups, or kernel patch reasoning, read `skills/kernel-analysis-vphone600/SKILL.md` first.
+- Use this skill as the default procedure for `vphone600` kernel work.
+
+## Firmware Variants
+
+| Variant         | Boot Chain  |    CFW    | Make Targets                       |
+| --------------- | :---------: | :-------: | ---------------------------------- |
+| **Regular**     | 51 patches  | 10 phases | `fw_patch` + `cfw_install`         |
+| **Development** | 64 patches  | 12 phases | `fw_patch_dev` + `cfw_install_dev` |
+| **Jailbreak**   | 126 patches | 14 phases | `fw_patch_jb` + `cfw_install_jb`   |
+
+> JB finalization (symlinks, Sileo, apt, TrollStore) runs automatically on first boot via `/cores/vphone_jb_setup.sh` LaunchDaemon. Monitor progress: `/var/log/vphone_jb_setup.log`.
+
+See `research/` for detailed firmware pipeline, component origins, patch breakdowns, and boot flow documentation.
+
+## Architecture
+
+```
+Makefile                          # Single entry point â€” run `make help`
+
+sources/
+â”œâ”€â”€ vphone.entitlements               # Private API entitlements (5 keys)
+â””â”€â”€ vphone-cli/                       # Swift 6.0 executable (pure Swift, no ObjC)
+    â”œâ”€â”€ main.swift                    # Entry point â€” NSApplication + AppDelegate
+    â”œâ”€â”€ VPhoneAppDelegate.swift       # App lifecycle, SIGINT, VM start/stop
+    â”œâ”€â”€ VPhoneCLI.swift               # ArgumentParser options (no execution logic)
+    â”œâ”€â”€ VPhoneBuildInfo.swift         # Auto-generated build-time commit hash
+    â”‚
+    â”‚   # VM core
+    â”œâ”€â”€ VPhoneVirtualMachine.swift    # @MainActor VM configuration and lifecycle
+    â”œâ”€â”€ VPhoneHardwareModel.swift     # PV=3 hardware model via Dynamic
+    â”œâ”€â”€ VPhoneVirtualMachineView.swift # Touch-enabled VZVirtualMachineView + helpers
+    â”œâ”€â”€ VPhoneError.swift             # Error types
+    â”‚
+    â”‚   # Guest daemon client (vsock)
+    â”œâ”€â”€ VPhoneControl.swift           # Host-side vsock client for vphoned (length-prefixed JSON)
+    â”‚
+    â”‚   # Window & UI
+    â”œâ”€â”€ VPhoneWindowController.swift  # @MainActor VM window management + toolbar
+    â”œâ”€â”€ VPhoneKeyHelper.swift         # Keyboard/hardware key event dispatch to VM
+    â”œâ”€â”€ VPhoneLocationProvider.swift  # CoreLocation â†’ guest forwarding over vsock
+    â”œâ”€â”€ VPhoneScreenRecorder.swift    # VM screen recording to file
+    â”‚
+    â”‚   # Menu bar (extensions on VPhoneMenuController)
+    â”œâ”€â”€ VPhoneMenuController.swift    # Menu bar controller
+    â”œâ”€â”€ VPhoneMenuKeys.swift          # Keys menu â€” home, power, volume, spotlight
+    â”œâ”€â”€ VPhoneMenuType.swift          # Type menu â€” paste ASCII text to guest
+    â”œâ”€â”€ VPhoneMenuLocation.swift      # Location menu â€” host location sync toggle
+    â”œâ”€â”€ VPhoneMenuConnect.swift       # Connect menu â€” devmode, ping, version, file browser
+    â”œâ”€â”€ VPhoneMenuInstall.swift       # Install menu â€” IPA installation to guest
+    â”œâ”€â”€ VPhoneMenuRecord.swift        # Record menu â€” screen recording controls
+    â”œâ”€â”€ VPhoneMenuBattery.swift       # Battery menu â€” battery status display
+    â”‚
+    â”‚   # IPA installation
+    â”œâ”€â”€ VPhoneIPAInstaller.swift      # IPA extraction, signing, and installation
+    â”œâ”€â”€ VPhoneSigner.swift            # Mach-O binary signing utilities
+    â”‚
+    â”‚   # File browser (SwiftUI)
+    â”œâ”€â”€ VPhoneFileWindowController.swift # File browser window (NSHostingController)
+    â”œâ”€â”€ VPhoneFileBrowserView.swift   # SwiftUI file browser with search + drag-drop
+    â”œâ”€â”€ VPhoneFileBrowserModel.swift  # @Observable file browser state + transfers
+    â””â”€â”€ VPhoneRemoteFile.swift        # Remote file data model
+
+scripts/
+â”œâ”€â”€ vphoned/                      # Guest daemon (ObjC, runs inside iOS VM over vsock)
+â”œâ”€â”€ patchers/                     # Python CFW patcher modules
+â”‚   â””â”€â”€ cfw.py                    #   CFW binary patcher entrypoint
+â”œâ”€â”€ resources/                    # Resource archives (git submodule)
+â”œâ”€â”€ repos/                        # Toolchain source repos (git submodules: trustcache, insert_dylib, libimobiledevice stack)
+â”œâ”€â”€ patches/                      # Build-time patches (libirecovery)
+â”œâ”€â”€ fw_prepare.sh                 # Download IPSWs, merge cloudOS into iPhone
+â”œâ”€â”€ fw_manifest.py                # Generate hybrid BuildManifest/Restore plists
+â”œâ”€â”€ ramdisk_build.py              # Build SSH ramdisk with trustcache (reuses Swift patch-component for TXM/base kernel)
+â”œâ”€â”€ ramdisk_send.sh               # Send ramdisk to device via irecovery
+â”œâ”€â”€ cfw_install.sh                # Install CFW (regular)
+â”œâ”€â”€ cfw_install_dev.sh            # Regular + rpcserver daemon
+â”œâ”€â”€ cfw_install_jb.sh             # Regular + jetsam fix + procursus
+â”œâ”€â”€ vm_create.sh                  # Create VM directory
+â”œâ”€â”€ setup_machine.sh              # Full automation (setup â†’ first boot)
+â”œâ”€â”€ setup_tools.sh                # Install deps, build toolchain from submodules, create venv
+â”œâ”€â”€ setup_venv.sh                 # Create Python venv
+â”œâ”€â”€ setup_venv_linux.sh           # Create Python venv (Linux)
+â”œâ”€â”€ setup_libimobiledevice.sh     # Build libimobiledevice stack from scripts/repos submodules
+â””â”€â”€ tail_jb_patch_logs.sh         # Tail JB patch log output
+
+research/                         # Detailed firmware/patch documentation
+```
+
+### Key Patterns
+
+- **Private API access:** Via [Dynamic](https://github.com/mhdhejazi/Dynamic) library (runtime method dispatch from pure Swift). No ObjC bridge.
+- **App lifecycle:** `main.swift` â†’ `NSApplication` + `VPhoneAppDelegate`. CLI args parsed before run loop. AppDelegate drives VM start/window/shutdown.
+- **Configuration:** `ArgumentParser` â†’ `VPhoneVirtualMachine.Options` â†’ `VZVirtualMachineConfiguration`.
+- **Guest daemon (vphoned):** ObjC daemon inside iOS VM, vsock port 1337, length-prefixed JSON protocol. Host side is `VPhoneControl` with auto-reconnect.
+- **Menu system:** `VPhoneMenuController` + per-menu extensions (Keys, Type, Location, Connect, Install, Record).
+- **File browser:** SwiftUI (`VPhoneFileBrowserView` + `VPhoneFileBrowserModel`) in `NSHostingController`. Search, sort, upload/download, drag-drop via `VPhoneControl`.
+- **IPA installation:** `VPhoneIPAInstaller` extracts + re-signs via `VPhoneSigner` + installs over vsock.
+- **Screen recording:** `VPhoneScreenRecorder` captures VM display. Controls via Record menu.
+
+---
+
+## Coding Conventions
+
+### Swift
+
+- **Language:** Swift 6.0 (strict concurrency).
+- **Style:** Pragmatic, minimal. No unnecessary abstractions.
+- **Sections:** Use `// MARK: -` to organize code within files.
+- **Access control:** Default (internal). Only mark `private` when needed for clarity.
+- **Concurrency:** `@MainActor` for VM and UI classes. `nonisolated` delegate methods use `MainActor.isolated {}` to hop back safely.
+- **Naming:** Types are `VPhone`-prefixed. Match Apple framework conventions.
+- **Private APIs:** Use `Dynamic()` for runtime method dispatch. Touch objects use `NSClassFromString` + KVC to avoid designated initializer crashes.
+- **NSWindow `isReleasedWhenClosed`:** Always set `window.isReleasedWhenClosed = false` for programmatically created windows managed by an `NSWindowController`. The default `true` causes `objc_release` crashes on dangling pointers during CA transaction commit.
+
+### Shell Scripts
+
+- Use `zsh` with `set -euo pipefail`.
+- Scripts resolve their own directory via `${0:a:h}` or `$(cd "$(dirname "$0")" && pwd)`.
+
+### Python Scripts
+
+### Kernel patcher guardrails
+
+- For kernel patchers, never hardcode file offsets, virtual addresses, or preassembled instruction bytes inside patch logic.
+- All instruction matching must be derived from Capstone decode results (mnemonic / operands / control-flow), not exact operand-string text when a semantic operand check is possible.
+- All replacement instruction bytes must come from Keystone-backed helpers already used by the project (for example `asm(...)`, `NOP`, `MOV_W0_0`, etc.).
+- Prefer source-backed semantic anchors: in-image symbol lookup, string xrefs, local call-flow, and XNU correlation. Do not depend on repo-exported per-kernel symbol dumps at runtime.
+- When retargeting a patch, write the reveal procedure and validation steps into the relevant research doc or commit notes before handing off for testing. Do not create `TODO.md`.
+- For `patch_bsd_init_auth` specifically, the allowed reveal flow is: recover `bsd_init` -> locate rootvp panic block -> find the unique in-function `call` -> `cbnz w0/x0, panic` -> `bl imageboot_needed` site -> patch the branch gate only.
+
+- Patchers use `capstone` (disassembly), `keystone-engine` (assembly), `pyimg4` (IM4P handling).
+- Dynamic pattern finding (string anchors, ADRP+ADD xrefs, BL frequency) â€” no hardcoded offsets.
+- Each patch logged with offset and before/after state.
+- Use project venv (`source .venv/bin/activate`). Create with `make setup_venv`.
+
+## Build & Sign
+
+The binary requires private entitlements for PV=3 virtualization. Always use `make build` â€” never `swift build` alone, as the unsigned binary will fail at runtime.
+
+## Design System
+
+- **Audience:** Security researchers. Terminal-adjacent workflow.
+- **Feel:** Research instrument â€” precise, informative, no decoration.
+- **Palette:** Dark neutral (`#1a1a1a` bg), status green/amber/red/blue accents.
+- **Typography:** System monospace (SF Mono / Menlo) for UI and log output.
+- **Depth:** Flat with 1px borders (`#333333`). No shadows.
+- **Spacing:** 8px base unit, 12px component padding, 16px section gaps.

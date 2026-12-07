@@ -1,0 +1,8 @@
+,coding_style,project_structure,workflow,architecture,evolution,agent_rules,z_log_file_words
+coding_style,1.0,0.526,0.545,0.499,0.041,0.37,0.637
+project_structure,0.526,1.0,0.746,0.626,0.183,0.505,0.79
+workflow,0.545,0.746,1.0,0.586,0.182,0.556,0.86
+architecture,0.499,0.626,0.586,1.0,0.289,0.381,0.683
+evolution,0.041,0.183,0.182,0.289,1.0,0.092,0.285
+agent_rules,0.37,0.505,0.556,0.381,0.092,1.0,0.603
+z_log_file_words,0.637,0.79,0.86,0.683,0.285,0.603,1.0

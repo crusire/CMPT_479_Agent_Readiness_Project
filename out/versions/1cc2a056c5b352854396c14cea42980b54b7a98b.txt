@@ -1,0 +1,37 @@
+# WhatsApp-Rust
+
+Rust implementation of the WhatsApp protocol, inspired by **whatsmeow** (Go), **Baileys** (TypeScript), and real **WhatsApp Web** behavior. Covers QR pairing, E2E encrypted messaging (1-on-1 + group), media upload/download, and connection management.
+
+## Crate Structure
+
+- **wacore** â€” Platform-agnostic core: binary protocol, crypto, IQ types, state traits. No Tokio dependency.
+- **waproto** â€” Protobuf definitions (`whatsapp.proto`) compiled via prost. No feature logic here.
+- **whatsapp-rust** â€” Main client: Tokio runtime, SQLite persistence (Diesel), high-level API.
+
+## Build & Verify
+
+```bash
+cargo fmt
+cargo clippy --all-targets
+cargo test --all
+cargo test -p e2e-tests          # requires mock server running
+```
+
+## Critical Conventions
+
+- **State**: Never modify Device state directly. Use `DeviceCommand` + `PersistenceManager::process_command()`. Read via `get_device_snapshot()`.
+- **Async**: All I/O uses Tokio. Wrap blocking I/O (`ureq`) and heavy CPU work in `tokio::task::spawn_blocking`.
+- **Concurrency**: Use `Client::chat_locks` to serialize per-chat operations.
+- **Errors**: `thiserror` for typed errors, `anyhow` for multi-failure functions. No `.unwrap()` outside tests.
+- **Protocol**: Cross-reference **whatsmeow**, **Baileys**, and captured WhatsApp Web JS (`docs/captured-js/`) to verify implementations.
+- **IQ Requests**: Use `client.execute(Spec::new(&jid)).await?` pattern. IqSpec constructors take `&Jid` not `Jid`.
+- **New features**: Expose via `src/features/mod.rs`, re-export in `src/lib.rs`.
+
+## Detailed Docs
+
+Read these when working on the relevant area:
+
+- `agent_docs/protocol_architecture.md` â€” ProtocolNode, IqSpec, derive macros, node parsing
+- `agent_docs/feature_implementation.md` â€” Step-by-step feature implementation flow
+- `agent_docs/e2e_testing.md` â€” E2E test patterns, file organization, event-driven waiting
+- `agent_docs/debugging.md` â€” evcxr REPL, binary protocol debugging

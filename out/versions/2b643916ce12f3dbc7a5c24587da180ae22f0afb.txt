@@ -1,0 +1,115 @@
+---
+applyTo: '**'
+---
+
+# Jupyter Extension - Copilot Instructions
+
+This file contains key information to help AI assistants work more efficiently with the VS Code Jupyter codebase.
+
+### Required Before Each Commit
+- Run `npm run format-fix` before committing any changes to ensure proper code formatting
+
+## Development Flow
+- **Compile**: `npm run compile` (required before testing code changes)
+- **Run all unit tests**: `npm run test:unittests`
+- **Run specific unit tests**: `npm run test:unittests -- --grep "pattern"`
+- **Linting**: `npm run lint` to check for linter issues
+
+Read `.github/typescript-instructions.md` for detailed TypeScript development steps.
+
+## Coding Standards
+
+### Platform Implementation
+- **Desktop** (`*.node.ts`): Full file system access, Python environments
+- **Web** (`*.web.ts`): Browser-compatible APIs
+- **Common** (`*.ts`): Shared cross-platform logic
+
+### Dependency Injection
+- Inject interfaces, not concrete classes
+- Avoid circular dependencies
+
+### Testing
+- Unit tests in `*.unit.test.ts`
+- Integration tests in `*.test.ts` (not `*.unit.test.ts`)
+- Look for existing test patterns before creating new structures
+
+### User Messages
+- Use `l10n.t()` for user facing strings
+- Use typed error classes in `src/platform/errors/`
+- Use `ILogger` service, not console.log
+- Preserve error details, scrub PII
+
+### Code Quality
+- Include Microsoft copyright header
+- Prefer async/await, handle cancellation with CancellationToken
+- Use lint/format tools
+
+## Project Architecture
+
+### Core Structure
+```
+build/                              # Build scripts and CI/CD tools
+pythonFiles/                        # Python scripts for integration and helper functions
+src/                                # Source code for the extension
+â”œâ”€â”€ platform/                       # Cross-platform abstractions
+â”‚   â”œâ”€â”€ common/                     # Shared utilities and interfaces
+â”‚   â”œâ”€â”€ ioc/                        # Dependency injection container
+â”‚   â”œâ”€â”€ logging/                    # Logging infrastructure
+â”‚   â”œâ”€â”€ telemetry/                  # Usage analytics
+â”‚   â”œâ”€â”€ activation/                 # Extension lifecycle management
+â”‚   â”œâ”€â”€ interpreter/                # Python environment discovery
+â”‚   â”œâ”€â”€ pythonEnvironments/         # Python environment management
+â”‚   â””â”€â”€ webviews/                   # WebView communication layer
+â”œâ”€â”€ kernels/                        # Kernel management and execution
+â”‚   â”œâ”€â”€ common/                     # Shared kernel interfaces
+â”‚   â”œâ”€â”€ jupyter/                    # Jupyter protocol implementation
+â”‚   â”œâ”€â”€ raw/                        # Direct kernel process management
+â”‚   â”œâ”€â”€ execution/                  # Cell execution logic
+â”‚   â”œâ”€â”€ variables/                  # Variable inspection and data viewer
+â”‚   â””â”€â”€ types.ts                    # Kernel-related type definitions
+â”œâ”€â”€ notebooks/                      # Notebook editing and management
+â”‚   â”œâ”€â”€ controllers/                # VS Code notebook controllers
+â”‚   â”‚   â””â”€â”€ ipywidgets/             # IPython widgets (interactive Notebook outputs)
+â”‚   â”œâ”€â”€ export/                     # Export to HTML, PDF, etc.
+â”‚   â”œâ”€â”€ debugger/                   # Notebook debugging support
+â”‚   â”œâ”€â”€ languages/                  # Language-specific features
+â”‚   â””â”€â”€ outputs/                    # Cell output rendering
+â”œâ”€â”€ interactive-window/             # Python Interactive window (REPL)
+â”‚   â”œâ”€â”€ commands/                   # Interactive window commands
+â”‚   â”œâ”€â”€ debugger/                   # Interactive debugging
+â”‚   â””â”€â”€ editor-integration/         # Integration with Python files
+â”œâ”€â”€ standalone/                     # Standalone features
+â”œâ”€â”€ webviews/                       # Rich UI components
+â”‚   â”œâ”€â”€ extension-side/             # Extension-side webview logic
+â”‚   â”‚   â””â”€â”€ ipywidgets/             # IPython widgets (interactive Notebook outputs) in extension-side
+â”‚   â””â”€â”€ webview-side/               # Frontend React/HTML components
+â”‚       â””â”€â”€ ipywidgets/             # IPython widgets (interactive Notebook outputs) in webview
+â””â”€â”€ test/                           # Integration, unit and end-to-end tests
+```
+
+### Component Instructions
+
+**IMPORTANT**: Before modifying code in directories below, you **MUST** read the corresponding instruction file(s).
+
+Each component has detailed guidelines that cover:
+- Architecture patterns and design principles
+- Code organization and file naming conventions
+- Testing requirements and patterns
+- Dependency injection usage
+- Error handling approaches
+- Component-specific best practices
+
+
+| Directory | Instruction File | Purpose |
+|-----------|------------------|---------|
+| `src/platform/**` | `.github/instructions/platform.instructions.md` | Cross-platform abstractions |
+| `src/kernels/**` | `.github/instructions/kernel.instructions.md` | Kernel management |
+| `src/kernels/jupyter/**` | `.github/instructions/kernel-jupyter.instructions.md` | Jupyter protocol |
+| `src/notebooks/**` | `.github/instructions/notebooks.instructions.md` | Notebook controllers |
+| `src/interactive-window/**` | `.github/instructions/interactiveWindow.instructions.md` | REPL functionality |
+| `src/standalone/**` | `.github/instructions/standalone.instructions.md` | Standalone features |
+| `src/notebooks/controllers/ipywidgets/**` | `.github/instructions/ipywidgets.instructions.md` | IPython widgets (interactive Notebook outputs) |
+| `src/webviews/extension-side/ipywidgets/**` | `.github/instructions/ipywidgets.instructions.md` | IPython Widget (interactive Notebook outputs) communication |
+| `src/webviews/webview-side/ipywidgets/**` | `.github/instructions/ipywidgets.instructions.md` | IPython Widget (interactive Notebook outputs) rendering |
+
+**For AI/Copilot**: Always read the relevant instruction file(s) before modifying code in these directories to ensure adherence to component-specific patterns.

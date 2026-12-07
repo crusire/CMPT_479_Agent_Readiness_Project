@@ -1,0 +1,52 @@
+text_hash,heading,human,llm
+be3e40d806165d22,Agent Contribution Workflow,"project_structure,workflow,agent_rules","workflow,agent_rules"
+9a8c52be4e9781ee,🎯 MANDATORY SWARM PATTERN,"workflow,agent_rules",agent_rules
+370c44f4f5d0956d,Security & Privacy,"coding_style,architecture",coding_style
+c2aed46061f302c9,Target Specifications,"coding_style,evolution","architecture,coding_style"
+b08a2c3197352af3,Type Safety (Zero Tolerance),"coding_style,project_structure",coding_style
+bc09fd7c291fc212,Testing,"coding_style,project_structure,workflow",workflow
+8cb7aa4008756bfc,Comprehensive Guidelines Location,project_structure,"project_structure,agent_rules"
+1b542ad60d776472,Build and Test Commands,"workflow,evolution",workflow
+a48b00af4b5d3980,Dependencies,"workflow,evolution",workflow
+89c2dbab84f09dba,Via remotes for GitHub packages (SECOND PRIORITY):,workflow,"workflow,agent_rules"
+5ccb5b78c63e76b4,Cookie 安全策略说明,"workflow,architecture",architecture
+f740e090b735ddac,Versioning,"workflow,evolution",workflow
+bf056a35b9279f1d,ExecPlans,"project_structure,workflow,evolution","workflow,project_structure,agent_rules"
+65c6bd8d5c6b3790,Crate-specific CLAUDE.md files,"project_structure,agent_rules",agent_rules
+e507f415b1fbe657,Documentation,"coding_style,project_structure",coding_style
+fb1a73ab61f0c4e6,PowerShell v3 Compatibility,"coding_style,evolution",coding_style
+9095a7c3417f7c18,Critical Rules,"coding_style,workflow","coding_style,workflow,agent_rules"
+3ceb564bc95c9a9a,Running services,"workflow,architecture",workflow
+8f86e5e2509be73a,Validation Workflow,workflow,"workflow,agent_rules"
+5c25d617f18627be,Firmware Variants,"workflow,architecture","workflow,project_structure,architecture"
+a745e890986d8528,Implementation Steps,"project_structure,workflow,evolution","workflow,architecture,project_structure"
+bcd97d6c4bf78056,Composing Types,"coding_style,architecture,agent_rules","architecture,project_structure"
+b45ee29ea667f602,Common Pitfalls,"coding_style,workflow,architecture","coding_style,architecture"
+59e0aef8e630a8be,(preamble),"coding_style,workflow,evolution,agent_rules","coding_style,architecture,workflow,agent_rules"
+2e2fdec444f8f2c2,AI Agent Development Guidelines for dm,"project_structure,agent_rules",project_structure
+c0999d1d1738fb8f,License,project_structure,
+02abae16f0293e8c,Manifest YAML Location,"project_structure,architecture",project_structure
+b150f5fd1f4105a1,Release Process,"workflow,architecture,evolution",workflow
+2a3739939f554344,Workflow,"workflow,evolution",workflow
+7f33d091e025776b,Development Patterns,workflow,"workflow,agent_rules"
+d5d7eba05aa1273f,Database operations,"coding_style,workflow,architecture,evolution","coding_style,workflow,agent_rules"
+ff0bd5258f636ea3,Agent Instructions,agent_rules,
+16d447ea8f3e841c,8.10 IM 通道热管理,"project_structure,architecture",architecture
+57e5cd872e2f9368,Ramdisk Build (`ramdisk_build.py`),"project_structure,workflow,architecture",workflow
+30526bdb4f01efae,Dangerous Command Approval,"workflow,architecture,agent_rules",agent_rules
+90039b7d07bce364,Code Quality,coding_style,"coding_style,workflow,agent_rules"
+6b6a5384705f6cdf,logfire-api,"project_structure,architecture","project_structure,workflow"
+3b1810aea5e519c8,Hard Rules,"coding_style,workflow,architecture","coding_style,architecture,workflow,agent_rules"
+1307d6136f835135,Commands,workflow,"workflow,agent_rules"
+5ca6d8810bb903d1,4. **Testing**,"project_structure,workflow",workflow
+948f16a7c87035da,Project Overview,"project_structure,architecture",architecture
+60fa3ee2e9f1481a,Error Handling Philosophy,"coding_style,architecture",coding_style
+7ae32942dcc3d137,Testing,"coding_style,workflow",workflow
+43dff486dc03901b,Tone.js Initialization,"coding_style,architecture",architecture
+b95b8264ada30042,Common Misdiagnosis Patterns to Avoid,"coding_style,architecture","architecture,coding_style,agent_rules"
+61573c2a471f9b1b,MkDocs Formatting Notes,"coding_style,project_structure",coding_style
+87e39d04d3149418,Test Files (568 tests total),"project_structure,workflow",project_structure
+e9bca4982be37d51,Security Guidelines,"project_structure,architecture",architecture
+3f591cf25f39cba8,2. MCP (Model Context Protocol) Server,"project_structure,architecture,agent_rules","project_structure,architecture"
+0116cde8b6d3cda0,Development Workflow Summary,workflow,"workflow,agent_rules"
+9ee48e5d940ffd6f,Commit Conventions,"workflow,agent_rules",workflow

@@ -1,0 +1,7 @@
+model,n,repos,loglik,aic,pseudo_r2,warnings
+m0,35446,551,-18071.28,36206.56,0.0761,
+m1,35446,551,-18066.28,36198.55,0.0764,
+m2,35446,551,-17962.49,36002.97,0.0817,
+m2_no_codex,32272,482,-16234.18,32544.37,0.0884,
+m2_no_copilot,24825,429,-11029.23,22130.46,0.0693,very large coefficient: possible separation; merge or drop the variable
+placebo_h4,16000,258,-7764.73,15601.47,0.0758,

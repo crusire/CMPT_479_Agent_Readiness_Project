@@ -1,0 +1,119 @@
+# RLHF Book - Claude Code Context
+
+## Project Overview
+
+This is the source repository for "RLHF Book" by Nathan Lambert - a comprehensive guide to Reinforcement Learning from Human Feedback.
+
+**Live site:** https://rlhfbook.com
+
+## Build System
+
+- **Pandoc + Make** for multi-format output (HTML, PDF, EPUB, DOCX)
+- Run `make` to build all formats
+- Run `make html` for just the HTML site
+- Dependencies: pandoc, pandoc-crossref, basictex (for PDF)
+
+## Python Commands
+
+**Always use `uv run python` instead of bare `python`** to ensure the correct virtual environment and dependencies:
+
+```bash
+# Correct
+uv run python book/scripts/some_script.py
+uv run python -c "import matplotlib"
+
+# Incorrect
+python book/scripts/some_script.py
+```
+
+## Directory Structure
+
+```
+book/         # Book source and build files
+  chapters/   # Markdown source files (01-introduction.md, etc.)
+  images/     # Image assets referenced in chapters
+  assets/     # Brand assets (covers, logos)
+  templates/  # Pandoc templates for each output format
+  scripts/    # Build utilities
+  data/       # Library data
+  preorder/   # Pre-order redirect page
+  metadata.yml # Book metadata for Pandoc
+code/         # Code examples and tutorials
+diagrams/     # Diagram sources (Python scripts, specs)
+build/        # Generated output (not tracked in git)
+```
+
+## Image Conventions
+
+- Place images in `book/images/` directory
+- Reference: `![Description](images/filename.png){#fig:label}`
+- Optional sizing: `{width=450px}`
+- Cross-reference with `@fig:label`
+
+## Diagram Workflow
+
+The `diagrams/` directory contains source files for generating figures:
+
+1. **specs/** - YAML specifications defining diagram content
+2. **scripts/** - Python/matplotlib scripts for generating diagrams
+3. **tikz/** - TikZ/LaTeX diagram sources
+4. **generated/** - Built outputs (PNG, PDF, and SVG)
+
+Generate diagrams with:
+```bash
+cd diagrams && make all
+```
+
+Always output built diagrams to `diagrams/generated/png/`, `diagrams/generated/pdf/`, and `diagrams/generated/svg/` â€” not alongside source files (e.g. not in `diagrams/tikz/`). Then copy final versions to `book/images/` for use in chapters.
+
+**Image conversion**: When converting TikZ PDFs to PNG with `magick`, **always use `-trim`** to remove whitespace, and use `-density 300` for previews (use 400 for `book/images/`). Example: `magick -density 300 input.pdf -trim -quality 100 output.png`
+
+## Future: Multimodal Feedback Loop
+
+Plan to integrate Gemini API for diagram feedback:
+- Pass math content + generated diagrams to Gemini 2.5 Pro
+- Get feedback on visual clarity, correctness, consistency
+- Iterate on mockups before artist handoff
+
+Example workflow:
+```python
+# Pseudocode for diagram feedback
+import google.generativeai as genai
+
+model = genai.GenerativeModel('gemini-2.5-pro')
+response = model.generate_content([
+    "Review this reward model diagram for accuracy:",
+    diagram_image,
+    "The math should show: " + latex_formula,
+    "Is this correct and clear?"
+])
+```
+
+## Key Chapters for Diagrams
+
+- **Chapter 7 (Reward Models)**: Bradley-Terry, ORM, PRM, Generative RM
+- **Chapter 11 (Policy Gradients)**: PPO visualizations, async vs sync training
+- **Chapter 12 (DPO)**: Direct alignment visualizations
+
+## Footer Convention
+
+The site footer (citation block + logos + copyright) appears in three templates:
+- `book/templates/html.html` â€” **source of truth** (index page)
+- `book/templates/chapter.html` â€” chapter pages (uses h4 instead of h3 for Citation heading)
+- `book/templates/library.html` â€” library standalone page (uses h4 instead of h3)
+
+When updating the footer, edit `html.html` first, then copy the changes to `chapter.html` and `library.html`. The only difference is the Citation heading level (h3 on index, h4 on chapters/library).
+
+## Style Notes
+
+- Keep diagrams simple and artist-friendly
+- Use consistent visual grammar across related figures
+- Prefer SVG for scalability, PNG for final book assets
+- Mockups are iterative - not pixel-perfect
+
+## Next Steps (Diagrams PR)
+
+1. **Finalize diagrams** - Review and polish the multilane diagrams (ORM, Value Function)
+2. **Add diagrams to chapter text** - Insert figure references in `book/chapters/07-reward-models.md`
+3. **Add RLHF overview diagram** - Add the same RLHF diagram to the start of the RM chapter to highlight where RMs fit in the pipeline
+4. **Review PR** - Check over the full PR before merge

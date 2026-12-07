@@ -1,0 +1,48 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+- `src/` â€” TanStack Start app code (routes, components, styles).
+- `convex/` â€” Convex backend (schema, queries/mutations/actions, HTTP routes).
+- `convex/_generated/` â€” generated Convex API/types; committed for builds.
+- `docs/` â€” product/spec docs (see `docs/spec.md`).
+- `public/` â€” static assets.
+
+## Build, Test, and Development Commands
+- `bun run dev` â€” local app server at `http://localhost:3000`.
+- `bun run build` â€” production build (Vite + Nitro).
+- `bun run preview` â€” preview built app.
+- `bunx convex dev` â€” Convex dev deployment + function watcher.
+- `bunx convex codegen` â€” regenerate `convex/_generated`.
+- `bun run lint` â€” Biome + oxlint (type-aware).
+- `bun run test` â€” Vitest (unit tests).
+- `bun run coverage` â€” coverage run; keep global >= 80%.
+
+## Coding Style & Naming Conventions
+- TypeScript strict; ESM.
+- Indentation: 2 spaces, single quotes (Biome).
+- Lint/format: Biome + oxlint (type-aware).
+- Convex function names: verb-first (`getBySlug`, `publishVersion`).
+
+## Testing Guidelines
+- Framework: Vitest 4 + jsdom.
+- Tests live in `src/**` and `convex/lib/**`.
+- Coverage threshold: 80% global (lines/functions/branches/statements).
+- Example: `convex/lib/skills.test.ts`.
+
+## Commit & Pull Request Guidelines
+- Commit messages: Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`â€¦).
+- Keep changes scoped; avoid repo-wide search/replace.
+- PRs: include summary + test commands run. Add screenshots for UI changes.
+
+## Git Notes
+- If `git branch -d/-D <branch>` is policy-blocked, delete the local ref directly: `git update-ref -d refs/heads/<branch>`.
+
+## Configuration & Security
+- Local env: `.env.local` (never commit secrets).
+- Convex env holds JWT keys; Vercel only needs `VITE_CONVEX_URL` + `VITE_CONVEX_SITE_URL`.
+- OAuth: GitHub OAuth App credentials required for login.
+
+## Convex Ops (Gotchas)
+- New Convex functions must be pushed before `convex run`: use `bunx convex dev --once` (dev) or `bunx convex deploy` (prod).
+- For non-interactive prod deploys, use `bunx convex deploy -y` to skip confirmation.
+- If `bunx convex run --env-file .env.local ...` returns `401 MissingAccessToken` despite `bunx convex login`, workaround: omit `--env-file` and use `--deployment-name <name>` / `--prod`.

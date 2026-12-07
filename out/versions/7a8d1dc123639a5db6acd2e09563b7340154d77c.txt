@@ -1,0 +1,57 @@
+# AGENTS Instructions
+
+This repository is a monorepo. Each library lives in a subdirectory under `libs/`.
+
+When you modify code in any library, run the following commands in that library's directory before creating a pull request:
+
+- `make format` â€“ run code formatters
+- `make lint` â€“ run the linter
+- `make test` â€“ execute the test suite
+
+To run a particular test file or to pass additional pytest options you can specify the `TEST` variable:
+
+```txt
+TEST=path/to/test.py make test
+```
+
+Other pytest arguments can also be supplied inside the `TEST` variable.
+
+## Libraries
+
+The repository contains several Python and JavaScript/TypeScript libraries.
+Below is a high-level overview:
+
+- **checkpoint** â€“ base interfaces for LangGraph checkpointers.
+- **checkpoint-postgres** â€“ Postgres implementation of the checkpoint saver.
+- **checkpoint-sqlite** â€“ SQLite implementation of the checkpoint saver.
+- **cli** â€“ official command-line interface for LangGraph.
+- **langgraph** â€“ core framework for building stateful, multi-actor agents.
+- **prebuilt** â€“ high-level APIs for creating and running agents and tools.
+- **sdk-js** â€“ JS/TS SDK for interacting with the LangGraph REST API.
+- **sdk-py** â€“ Python SDK for the LangGraph Server API.
+
+### Dependency map
+
+The diagram below lists downstream libraries for each production dependency as
+declared in that library's `pyproject.toml` (or `package.json`).
+
+```text
+checkpoint
+â”œâ”€â”€ checkpoint-postgres
+â”œâ”€â”€ checkpoint-sqlite
+â”œâ”€â”€ prebuilt
+â””â”€â”€ langgraph
+
+prebuilt
+â””â”€â”€ langgraph
+
+sdk-py
+â”œâ”€â”€ langgraph
+â””â”€â”€ cli
+
+sdk-js (standalone)
+```
+
+Changes to a library may impact all of its dependents shown above.
+
+- Do NOT use Sphinx-style double backtick formatting (` ``code`` `). Use single backticks (`` `code` ``) for inline code references in docstrings and comments.

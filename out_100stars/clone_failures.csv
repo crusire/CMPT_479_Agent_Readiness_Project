@@ -1,0 +1,146 @@
+full_name,error
+BerriAI/litellm,timeout
+rainbow-me/rainbowkit,"fatal: update_ref failed for ref 'refs/tags/""@rainbow-me/rainbow-button@0.2.28""': cannot lock ref 'refs/tags/""@rainbow-me/rainbow-button@0.2.28""': unable to create directory for C:/Users/ACER/Download"
+odigos-io/odigos,"remote: Repository not found.
+fatal: repository 'https://github.com/odigos-io/odigos.git/' not found"
+madara-alliance/madara,"remote: Repository not found.
+fatal: repository 'https://github.com/madara-alliance/madara.git/' not found"
+tenstorrent/tt-metal,timeout
+dvlin-dev/moryflow,"remote: Repository not found.
+fatal: repository 'https://github.com/dvlin-dev/moryflow.git/' not found"
+meshery/meshery,timeout
+VibesDIY/vibes.diy,"remote: Repository not found.
+fatal: repository 'https://github.com/VibesDIY/vibes.diy.git/' not found"
+imgntn/j360,fatal: error processing shallow info: 4
+useautumn/autumn,"remote: Repository not found.
+fatal: repository 'https://github.com/useautumn/autumn.git/' not found"
+openclaw/openclaw,timeout
+pancakeswap/pancake-frontend,"remote: Repository not found.
+fatal: repository 'https://github.com/pancakeswap/pancake-frontend.git/' not found"
+Veloera/Veloera,"remote: Repository not found.
+fatal: repository 'https://github.com/Veloera/Veloera.git/' not found"
+vibeforge1111/vibeship-spark-intelligence,"remote: Repository not found.
+fatal: repository 'https://github.com/vibeforge1111/vibeship-spark-intelligence.git/' not found"
+particle-box/PurrfectSnap,"remote: Repository not found.
+fatal: repository 'https://github.com/particle-box/PurrfectSnap.git/' not found"
+flowglad/flowglad,"remote: Repository not found.
+fatal: repository 'https://github.com/flowglad/flowglad.git/' not found"
+Homebrew/homebrew-cask,timeout
+brunoclz/br-acc,"remote: Repository not found.
+fatal: repository 'https://github.com/brunoclz/br-acc.git/' not found"
+math-inc/OpenGauss,"remote: Repository not found.
+fatal: repository 'https://github.com/math-inc/OpenGauss.git/' not found"
+microsoft/agent-framework,"remote: Repository not found.
+fatal: repository 'https://github.com/microsoft/agent-framework.git/' not found"
+JuliaRegistries/General,timeout
+cbingb666/115master,"remote: Repository not found.
+fatal: repository 'https://github.com/cbingb666/115master.git/' not found"
+friuns2/codexUI,"remote: Repository not found.
+fatal: repository 'https://github.com/friuns2/codexUI.git/' not found"
+opf/openproject,timeout
+tryswift/try-swift-tokyo,"remote: Repository not found.
+fatal: repository 'https://github.com/tryswift/try-swift-tokyo.git/' not found"
+OWASP-BLT/BLT,"remote: Repository not found.
+fatal: repository 'https://github.com/OWASP-BLT/BLT.git/' not found"
+dust-tt/dust,"remote: Repository not found.
+fatal: repository 'https://github.com/dust-tt/dust.git/' not found"
+wandb/catnip,"remote: Repository not found.
+fatal: repository 'https://github.com/wandb/catnip.git/' not found"
+usenotra/notra,"remote: Repository not found.
+fatal: repository 'https://github.com/usenotra/notra.git/' not found"
+Versatly/clawvault,"remote: Repository not found.
+fatal: repository 'https://github.com/Versatly/clawvault.git/' not found"
+openwebf/webf,"remote: Repository not found.
+fatal: repository 'https://github.com/openwebf/webf.git/' not found"
+bearcove/vixen,"remote: Repository not found.
+fatal: repository 'https://github.com/bearcove/vixen.git/' not found"
+dailydotdev/daily-api,"remote: Repository not found.
+fatal: repository 'https://github.com/dailydotdev/daily-api.git/' not found"
+DefiLlama/defillama-app,"remote: Repository not found.
+fatal: repository 'https://github.com/DefiLlama/defillama-app.git/' not found"
+camunda/camunda,timeout
+databuddy-analytics/Databuddy,"remote: Repository not found.
+fatal: repository 'https://github.com/databuddy-analytics/Databuddy.git/' not found"
+projectdiscovery/nuclei-templates,timeout
+KometTeam/KometOld,"remote: Repository not found.
+fatal: repository 'https://github.com/KometTeam/KometOld.git/' not found"
+agentmark-ai/agentmark,"remote: Repository not found.
+fatal: repository 'https://github.com/agentmark-ai/agentmark.git/' not found"
+codecrafters-io/frontend,"remote: Repository not found.
+fatal: repository 'https://github.com/codecrafters-io/frontend.git/' not found"
+fastrepl/char,"remote: Repository not found.
+fatal: repository 'https://github.com/fastrepl/char.git/' not found"
+chainapsis/keplr-wallet,"remote: Repository not found.
+fatal: repository 'https://github.com/chainapsis/keplr-wallet.git/' not found"
+ClickHouse/ClickHouse,timeout
+LIT-Protocol/js-sdk,"remote: Repository not found.
+fatal: repository 'https://github.com/LIT-Protocol/js-sdk.git/' not found"
+cosscom/coss,"remote: Repository not found.
+fatal: repository 'https://github.com/cosscom/coss.git/' not found"
+alfredolopez80/multi-agent-ralph-loop,"remote: Repository not found.
+fatal: repository 'https://github.com/alfredolopez80/multi-agent-ralph-loop.git/' not found"
+hoprnet/hoprnet,fatal: unable to access 'https://github.com/hoprnet/hoprnet.git/': Could not resolve host: github.com
+kreuzberg-dev/kreuzberg,fatal: unable to access 'https://github.com/kreuzberg-dev/kreuzberg.git/': Could not resolve host: github.com
+department-of-veterans-affairs/vets-api,"remote: Repository not found.
+fatal: repository 'https://github.com/department-of-veterans-affairs/vets-api.git/' not found"
+lovit/soynlp,fatal: error processing shallow info: 4
+ludo-technologies/pyscn,fatal: unable to access 'https://github.com/ludo-technologies/pyscn.git/': Could not resolve host: github.com
+FasterXML/jackson-databind,fatal: unable to access 'https://github.com/FasterXML/jackson-databind.git/': Could not resolve host: github.com
+pavelzbornik/whisperX-FastAPI,fatal: unable to access 'https://github.com/pavelzbornik/whisperX-FastAPI.git/': Could not resolve host: github.com
+newrelic/docs-website,fatal: unable to access 'https://github.com/newrelic/docs-website.git/': Could not resolve host: github.com
+StarCitizenTools/mediawiki-skins-Citizen,fatal: unable to access 'https://github.com/StarCitizenTools/mediawiki-skins-Citizen.git/': Could not resolve host: github.com
+microsoft/debug-gym,fatal: unable to access 'https://github.com/microsoft/debug-gym.git/': Could not resolve host: github.com
+square/workflow-kotlin,fatal: unable to access 'https://github.com/square/workflow-kotlin.git/': Could not resolve host: github.com
+zwave-js/zwave-js-server,fatal: unable to access 'https://github.com/zwave-js/zwave-js-server.git/': Could not resolve host: github.com
+node-modules/urllib,fatal: unable to access 'https://github.com/node-modules/urllib.git/': Could not resolve host: github.com
+QuantumSavory/QuantumClifford.jl,fatal: unable to access 'https://github.com/QuantumSavory/QuantumClifford.jl.git/': Could not resolve host: github.com
+graphistry/pygraphistry,fatal: unable to access 'https://github.com/graphistry/pygraphistry.git/': Could not resolve host: github.com
+bannzai/Pilll,fatal: unable to access 'https://github.com/bannzai/Pilll.git/': Could not resolve host: github.com
+PinW/whisper-key-local,fatal: unable to access 'https://github.com/PinW/whisper-key-local.git/': Could not resolve host: github.com
+termly-dev/termly-cli,fatal: unable to access 'https://github.com/termly-dev/termly-cli.git/': Could not resolve host: github.com
+LerianStudio/ring,"remote: Repository not found.
+fatal: repository 'https://github.com/LerianStudio/ring.git/' not found"
+maidsafe/autonomi,"remote: Repository not found.
+fatal: repository 'https://github.com/maidsafe/autonomi.git/' not found"
+openshift/release,timeout
+department-of-veterans-affairs/va.gov-team,"remote: Repository not found.
+fatal: repository 'https://github.com/department-of-veterans-affairs/va.gov-team.git/' not found"
+Gosrock/DuDoong-Backend,"remote: Repository not found.
+fatal: repository 'https://github.com/Gosrock/DuDoong-Backend.git/' not found"
+microsoft/onnxruntime,"remote: Repository not found.
+fatal: repository 'https://github.com/microsoft/onnxruntime.git/' not found"
+AgentsMesh/AgentsMesh,"remote: Repository not found.
+fatal: repository 'https://github.com/AgentsMesh/AgentsMesh.git/' not found"
+parruda/swarm,"remote: Repository not found.
+fatal: repository 'https://github.com/parruda/swarm.git/' not found"
+dai-motoki/haconiwa,"remote: Repository not found.
+fatal: repository 'https://github.com/dai-motoki/haconiwa.git/' not found"
+openshift/openshift-docs,timeout
+genlayer-foundation/points,"remote: Repository not found.
+fatal: repository 'https://github.com/genlayer-foundation/points.git/' not found"
+department-of-veterans-affairs/vets-website,"remote: Repository not found.
+fatal: repository 'https://github.com/department-of-veterans-affairs/vets-website.git/' not found"
+jahala/tilth,"remote: Repository not found.
+fatal: repository 'https://github.com/jahala/tilth.git/' not found"
+radiant/radiant,fatal: error processing shallow info: 4
+websitebutlers/codefire-app,"remote: Repository not found.
+fatal: repository 'https://github.com/websitebutlers/codefire-app.git/' not found"
+erans/lunaroute,"remote: Repository not found.
+fatal: repository 'https://github.com/erans/lunaroute.git/' not found"
+LerianStudio/midaz,"remote: Repository not found.
+fatal: repository 'https://github.com/LerianStudio/midaz.git/' not found"
+vm0-ai/vm0,timeout
+jonathan-vella/azure-agentic-infraops,"remote: Repository not found.
+fatal: repository 'https://github.com/jonathan-vella/azure-agentic-infraops.git/' not found"
+cuddorg/cudd,fatal: error processing shallow info: 4
+microsoft/onnxscript,"remote: Repository not found.
+fatal: repository 'https://github.com/microsoft/onnxscript.git/' not found"
+orange-cpp/omath,"remote: Repository not found.
+fatal: repository 'https://github.com/orange-cpp/omath.git/' not found"
+Pikachuxxxx/Razix,"remote: Repository not found.
+fatal: repository 'https://github.com/Pikachuxxxx/Razix.git/' not found"
+Azure/azure-sdk-for-net,timeout
+microsoft/onnxruntime-genai,"remote: Repository not found.
+fatal: repository 'https://github.com/microsoft/onnxruntime-genai.git/' not found"
+XianYuLauncher/XianYuLauncher,"remote: Repository not found.
+fatal: repository 'https://github.com/XianYuLauncher/XianYuLauncher.git/' not found"

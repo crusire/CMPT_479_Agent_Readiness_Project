@@ -1,0 +1,328 @@
+# Repository Guidelines
+
+> **For AI Agents**: This file provides a navigation hub and quick reference. Each section includes "ðŸ“– Load when..." guidance to help you decide which detailed documentation files to load based on your current task.
+
+## Project Structure & Module Organization
+
+- tracer/src â€” Managed tracer, analyzers, tooling.
+- tracer/test â€” Unit/integration tests; sample apps under test/test-applications.
+- profiler/src, profiler/test â€” Native profiler and tests.
+- shared â€” Cross-cutting native libs/utilities.
+- docs â€” Product and developer docs.
+- docker-compose.yml â€” Test dependencies (databases, brokers, etc.).
+- Solutions: `Datadog.Trace.sln`, `Datadog.Profiler.sln` (IDE).
+
+## Architecture Overview
+
+- Auto-instrumentation: Native CLR profiler hooks the runtime (CallTarget) and loads the managed tracer.
+- Managed tracer: `Datadog.Trace` handles spans, context propagation, and library integrations.
+- Loader/home: Build outputs publish a "monitoring home"; the native loader boots the tracer from there.
+- Build system: Nuke coordinates .NET builds and CMake/vcpkg for native components.
+
+## Tracer Structure
+
+- `tracer/src/Datadog.Trace` â€” Core managed tracer library
+  - `Activity` â€” System.Diagnostics.Activity bridge/helpers.
+  - `Agent` â€” Agent transport, payloads, health, serialization.
+  - `AppSec` â€” Application Security (WAF/RASP) components.
+  - `Ci` â€” CI Visibility (test/session/span) logic.
+  - `ClrProfiler` â€” Auto-instrumentation runtime (CallTarget, handlers, definitions).
+  - `Configuration` â€” Settings, sources, environment parsing.
+  - `ContinuousProfiler` â€” Hooks for CPU/wall profiler coordination.
+  - `DataStreamsMonitoring` â€” DSM utilities and checkpoints.
+  - `DatabaseMonitoring` â€” DBM helpers.
+  - `Debugger` â€” Dynamic Instrumentation (live debugger) plumbing.
+  - `DiagnosticListeners` â€” DiagnosticSource/Listener integrations.
+  - `DogStatsd` â€” StatsD metrics client integration.
+  - `DuckTyping` â€” Duck typing runtime and attributes.
+  - `ExtensionMethods` â€” Internal extension helpers.
+  - `Headers` â€” HTTP header constants/parsing.
+  - `HttpOverStreams` â€” Socket/pipe HTTP transport to the agent.
+  - `Iast` â€” Interactive App Security Testing.
+  - `LibDatadog` â€” Native interop wrappers.
+  - `Logging` â€” Internal logging abstractions.
+  - `OTelMetrics` / `OpenTelemetry` â€” OTEL interop and exporters.
+  - `PDBs` â€” Symbol/PDB helpers.
+  - `PlatformHelpers` â€” OS/arch/runtime helpers.
+  - `Processors` â€” Pipelines and span processors.
+  - `Propagators` â€” Trace context inject/extract (Datadog, W3C, B3).
+  - `RemoteConfigurationManagement` â€” RCM polling/apply.
+  - `RuntimeMetrics` â€” Process/runtime metrics.
+  - `Sampling` â€” Samplers and priorities.
+  - `ServiceFabric` â€” Service Fabric integration helpers.
+  - `Tagging` â€” Strongly-typed tag sets.
+  - `Telemetry` â€” Product telemetry emission.
+  - `Util` â€” Common utilities.
+  - `Vendors` â€” Vendored third-party code.
+- Other tracer modules under `tracer/src`
+  - `Datadog.Trace.ClrProfiler.Managed.Loader` â€” Managed bootstrapper loaded by the profiler.
+  - `Datadog.Trace.Manual` â€” Manual instrumentation shims/APIs.
+  - `Datadog.Trace.SourceGenerators` â€” Compile-time code generators.
+  - `Datadog.Trace.OpenTracing` â€” OpenTracing bridge.
+  - `Datadog.Trace.MSBuild` â€” MSBuild tasks/targets.
+  - `Datadog.Trace.Tools.*` â€” CLI tools, analyzers, shared libs, and dd_dotnet.
+  - `Datadog.Trace.Trimming` â€” Trimming/linker support.
+  - `Datadog.AzureFunctions` â€” Azure Functions support.
+  - `Datadog.FleetInstaller` â€” Fleet/installer utilities.
+  - `Datadog.InstrumentedAssembly*` â€” Pre-instrumented assembly tooling/verification.
+  - `Datadog.AutoInstrumentation.Generator` â€” Instrumentation metadata generators.
+- `Datadog.Tracer.Native` â€” Native interop glue and packaging metadata.
+
+<details>
+<summary>Detailed Tracer Structure (Tree View + Component Details)</summary>
+
+```
+tracer/src/Datadog.Trace
+â”œâ”€ Activity/               â”€ Activity bridge/helpers
+â”œâ”€ Agent/                  â”€ Agent transport and buffering
+â”œâ”€ AppSec/                 â”€ Application security (WAF/RASP)
+â”œâ”€ AspNet/                 â”€ ASP.NET helpers/back-compat
+â”œâ”€ Ci/                     â”€ CI Visibility (tests, sessions)
+â”œâ”€ ClrProfiler/            â”€ Auto-instrumentation runtime
+â”œâ”€ Configuration/          â”€ Settings and sources
+â”œâ”€ ContinuousProfiler/     â”€ Profiler coordination hooks
+â”œâ”€ DataStreamsMonitoring/  â”€ DSM context/checkpoints
+â”œâ”€ DatabaseMonitoring/     â”€ DB monitoring helpers
+â”œâ”€ Debugger/               â”€ Dynamic Instrumentation
+â”œâ”€ DiagnosticListeners/    â”€ DiagnosticSource integrations
+â”œâ”€ DogStatsd/              â”€ StatsD integration
+â”œâ”€ DuckTyping/             â”€ Duck typing runtime
+â”œâ”€ ExtensionMethods/       â”€ Internal extensions
+â”œâ”€ FaultTolerant/          â”€ Resilience helpers
+â”œâ”€ Generated/              â”€ Generated sources
+â”œâ”€ Headers/                â”€ HTTP header parsing/constants
+â”œâ”€ HttpOverStreams/        â”€ Stream-based HTTP transport
+â”œâ”€ Iast/                   â”€ Interactive AppSec Testing
+â”œâ”€ LibDatadog/             â”€ Native interop
+â”œâ”€ Logging/                â”€ Logging abstractions
+â”œâ”€ OTelMetrics/            â”€ OTEL metrics bridge
+â”œâ”€ OpenTelemetry/          â”€ OTEL trace interop
+â”œâ”€ PDBs/                   â”€ Symbols helpers
+â”œâ”€ PlatformHelpers/        â”€ OS/arch helpers
+â”œâ”€ Processors/             â”€ Span processors
+â”œâ”€ Propagators/            â”€ Context propagation
+â”œâ”€ RemoteConfigurationManagement/ â”€ RCM
+â”œâ”€ RuntimeMetrics/         â”€ Runtime metrics
+â”œâ”€ Sampling/               â”€ Samplers/priorities
+â”œâ”€ ServiceFabric/          â”€ Service Fabric helpers
+â”œâ”€ Tagging/                â”€ Strong typed tags
+â”œâ”€ Telemetry/              â”€ Product telemetry
+â”œâ”€ Util/                   â”€ Utilities
+â””â”€ Vendors/                â”€ Vendored deps
+```
+
+**Component Details:**
+
+- ClrProfiler â€” Auto-instrumentation runtime
+  - AutoInstrumentation â€” Integrations grouped by tech (AWS, AdoNet, AspNet/AspNetCore, Azure, Couchbase, Elasticsearch, GraphQL, Grpc, Http, IbmMq, Kafka, Logging, MongoDb, Msmq, OpenTelemetry, Process, Protobuf, RabbitMQ, Redis, Remoting, RestSharp, Testing, TraceAnnotations, Wcf).
+  - CallTarget â€” Invoker, handlers, state structs, async continuations and helpers.
+  - Helpers â€” IL/interop helpers; native definitions and memory helpers.
+  - ServerlessInstrumentation â€” Serverless-specific hooks.
+- Agent â€” Client and transports to the Datadog Agent
+  - DiscoveryService â€” Detect agent endpoints/capabilities.
+  - MessagePack â€” Trace payload encoding/formatting.
+  - StreamFactories â€” HTTP/Unix/Windows stream implementations.
+  - TraceSamplers â€” Client-side sampling strategies.
+  - Transports â€” HTTP/pipes transport strategies and tuning.
+- Configuration â€” Settings and sources
+  - ConfigurationSources â€” Env vars, JSON, args, RCM providers.
+  - Schema â€” Span attribute schema configuration.
+  - Core â€” `TracerSettings`, `ExporterSettings`, `IntegrationSettings`, git metadata providers.
+- Propagators â€” Context injection/extraction
+  - Datadog, W3C (tracecontext/baggage), B3 (single/multiple header), factories/utilities.
+- Telemetry â€” Product telemetry
+  - Collectors â€” Feature/runtime collectors and samplers.
+  - DTOs â€” Payload models and envelopes.
+  - Metrics â€” Counters and series.
+  - Transports â€” HTTP transport implementations and headers.
+- Debugger â€” Dynamic Instrumentation (probes/snapshots)
+  - Instrumentation, Snapshots, Upload, Caching, Configurations, Expressions, PInvoke, Symbols, ExceptionAutoInstrumentation, RateLimiting, Sink, SpanCodeOrigin.
+- Iast â€” Interactive Application Security Testing
+  - Aspects (sources/sinks), Dataflow (taint tracking), Propagation, SensitiveData, Settings, Telemetry, Analyzers, Helpers.
+- DataStreamsMonitoring â€” DSM checkpoints and pathway context
+  - Aggregation, Transport, Hashes, Utils; manager/writer and context propagator.
+- RuntimeMetrics â€” Event/PerfCounters listeners and writers (AAS specifics included).
+- Tagging â€” Strongly-typed tag classes per integration; TagPropagation/TagsList utilities.
+- OpenTelemetry/OTelMetrics â€” OTEL bridges and exporters; builders and extension proxies.
+- Processors â€” Span pipeline processors (e.g., trace/metrics enrichment).
+- Sampling â€” Sampling strategies and priorities.
+- Activity â€” Activity bridge + helpers for OpenTelemetry interop.
+- DiagnosticListeners â€” DiagnosticSource/Listener-based integrations.
+- DogStatsd â€” Direct StatsD metrics client support.
+- DuckTyping â€” Proxy generator, attributes, and utilities.
+- ExtensionMethods â€” Internal extension methods used across tracer.
+- FaultTolerant â€” Retry/backoff/resiliency helpers.
+- Generated â€” Generated sources (e.g., source generators output).
+- Headers â€” HTTP header names and parsing helpers.
+- HttpOverStreams â€” Stream-based HTTP to agent.
+- DatabaseMonitoring â€” DBM helpers and settings.
+- LibDatadog â€” P/Invoke and native bindings.
+- Logging â€” Logger abstractions and initialization.
+- PDBs â€” Symbol processing helpers.
+- PlatformHelpers â€” OS/arch/runtime helpers.
+- RemoteConfigurationManagement â€” RCM cache, protocols, and transport.
+- ServiceFabric â€” Azure Service Fabric helpers.
+- Util â€” Common utilities (time, concurrency, env, etc.).
+- Vendors â€” Vendored dependencies (e.g., Newtonsoft patches) kept in sync.
+
+</details>
+
+## Build & Development
+
+**Quick start:**
+- Build: `./tracer/build.sh` (Linux/macOS) or `.\tracer\build.cmd` (Windows)
+- Unit tests: `./tracer/build.sh BuildAndRunManagedUnitTests`
+- Integration tests: `BuildAndRunLinuxIntegrationTests` / `BuildAndRunWindowsIntegrationTests` / `BuildAndRunOsxIntegrationTests`
+
+ðŸ“– **Load when**: Setting up development environment, running builds, or troubleshooting build issues
+- **`tracer/README.MD`** â€” Complete development setup guide (VS requirements, Docker, Dev Containers, platform-specific build commands, and Nuke targets)
+
+## Creating Integrations
+
+**Quick reference:**
+- Location: `tracer/src/Datadog.Trace/ClrProfiler/AutoInstrumentation/<Area>/<Integration>.cs`
+- Add `[InstrumentMethod]` attribute with assembly/type/method details and version range
+- Implement `OnMethodBegin` and `OnMethodEnd`/`OnAsyncMethodEnd` handlers
+- Use duck typing constraints (`where TReq : IMyShape, IDuckType`) or `obj.DuckCast<IMyShape>()` for third-party types
+- Tests: Add under `tracer/test/Datadog.Trace.ClrProfiler.IntegrationTests` with samples in `tracer/test/test-applications/integrations`
+- Generate boilerplate: `./tracer/build.ps1 RunInstrumentationGenerator`
+
+ðŸ“– **Load when**: Creating a new integration or adding instrumentation to an existing library
+- **`docs/development/AutomaticInstrumentation.md`** â€” Complete guide to creating integrations, CallTarget wiring, testing strategies, package version configuration, and CI testing
+
+ðŸ“– **Load when**: Working with third-party types that can't be directly referenced or need version-agnostic access
+- **`docs/development/DuckTyping.md`** â€” Duck typing patterns, proxy types, binding attributes, best practices, and performance benchmarks
+
+## Azure Functions & Serverless
+
+**Quick reference:**
+- **Setup**: Use Azure App Services Site Extension on Windows Premium/Elastic Premium/Dedicated plans; use `Datadog.AzureFunctions` NuGet package for Linux Consumption/Container Apps
+- **Tests**: `BuildAndRunWindowsAzureFunctionsTests` Nuke target; samples under `tracer/test/test-applications/azure-functions/`
+- **Dependencies**: `Datadog.AzureFunctions` â†’ `Datadog.Serverless.Compat` ([datadog-serverless-compat-dotnet](https://github.com/DataDog/datadog-serverless-compat-dotnet)) contains agent executable
+
+ðŸ“– **Load when**: Working on Azure Functions instrumentation or debugging serverless issues
+- **`docs/development/AzureFunctions.md`** â€” In-process vs isolated worker models, instrumentation specifics, ASP.NET Core integration, GRPC context propagation, and debugging guide
+
+ðŸ“– **Load when**: Working on AWS Lambda or general serverless instrumentation
+- **`docs/development/Serverless.md`** â€” Serverless instrumentation patterns across cloud providers
+
+## Coding Standards
+
+**C# style:**
+- See `.editorconfig` (4-space indent, `System.*` first, prefer `var`). Types/methods PascalCase; locals camelCase
+- Add missing `using` directives instead of fully-qualified type names
+- Use modern C# syntax, but avoid features requiring types unavailable in older runtimes (e.g., no `ValueTuple` syntax for .NET Framework 4.6.1)
+- Prefer modern collection expressions (`[]`)
+- StyleCop: see `tracer/stylecop.json`; address warnings before pushing
+
+**C/C++ style:**
+- See `.clang-format`; keep consistent naming
+
+## Logging Guidelines
+
+Use clear, customer-facing terminology in log messages to avoid confusion. `Profiler` is ambiguousâ€”it can refer to the .NET profiling APIs we use internally or the Continuous Profiler product.
+
+**Customer-facing terminology (high-level logs):**
+- **Datadog SDK** â€” When disabling the entire product or referring to the whole monitoring solution
+  - Example: `"The Datadog SDK has been disabled"`
+- **Instrumentation** or **Instrumentation component** â€” For the native tracer auto-instrumentation
+  - Example: `"Instrumentation has been disabled"` or `"The Instrumentation component failed to initialize"`
+- **Continuous Profiler** â€” Always use full name for the profiling product
+  - Example: `"The Continuous Profiler has been disabled"`
+- **Datadog.Trace.dll** â€” For the managed tracer assembly (avoid "managed profiler")
+  - Example: `"Unable to initialize: Datadog.Trace.dll was not yet loaded into the App Domain"`
+
+**Internal/technical naming (still valid):**
+- Native loader, Native tracer, Managed tracer loader, Managed tracer, Libdatadog, Continuous Profiler
+- `CorProfiler` / `ICorProfiler` / `COR Profiler` for runtime components
+
+**Reference:** See PR 7467 for examples of consistent terminology in native logs.
+
+## Performance Guidelines
+
+The tracer runs in-process with customer applications and must have minimal performance impact.
+
+**Critical code paths:**
+1. **Bootstrap/Startup Code**: Managed loader, tracer initialization, static constructors, configuration loading, integration registration
+2. **Hot Paths**: Span creation/tagging, context propagation, sampling decisions, instrumentation callbacks, request/response pipeline
+
+**Key patterns:**
+- **Zero-Allocation Provider Structs**: Use `readonly struct` with generic type parameters and interface constraints to avoid boxing
+  - Example: `EnvironmentVariableProvider` in managed loader
+- **Avoid Allocation in Logging**: Use format strings (`Log("value: {0}", x)`) instead of interpolation (`Log($"value: {x}")`)
+- **Avoid params Array Allocations**: Provide overloads for common cases (0, 1, 2 args)
+
+## Testing
+
+**Frameworks:** xUnit (managed), GoogleTest (native)
+**Test style:** Inline results in assertions: `SomeMethod().Should().Be(expected)`
+**Docker:** Many integration tests require Docker; services in `docker-compose.yml`
+**Filters:** `--filter "Category=Smoke"`, `--framework net6.0`
+
+**Testing patterns:**
+- Extract interfaces for environment/filesystem dependencies (e.g., `IEnvironmentVariableProvider`)
+- Use struct implementations with generic constraints for zero-allocation production code
+- Example: Managed loader tests use `MockEnvironmentVariableProvider` (see `tracer/test/Datadog.Trace.Tests/ClrProfiler/Managed/Loader/`)
+
+## Commit & Pull Request Guidelines
+
+**Commits:**
+- Imperative mood; optional scope tag (e.g., `fix(telemetry): â€¦` or `[Debugger] â€¦`)
+- Reference issues when applicable
+- Keep messages concise - avoid full diffs or extensive details
+
+**Pull Requests:**
+- Follow `.github/pull_request_template.md`
+- Clear description, linked issues, risks/rollout notes
+- Keep concise - essential context without excessive detail
+- Focus on "what" and "why", brief "how" for complex changes
+- Include tests/docs for changes
+- CI: All checks must pass
+
+## Documentation References
+
+**Core docs:**
+- `docs/README.md` â€” Overview and links
+- `docs/CONTRIBUTING.md` â€” Contribution process and external PR policies
+- `tracer/README.MD` â€” Dev setup, platform requirements, and build targets
+- `docs/RUNTIME_SUPPORT_POLICY.md` â€” Supported runtimes
+
+**Development guides:**
+- `docs/development/AutomaticInstrumentation.md` â€” Creating integrations
+- `docs/development/DuckTyping.md` â€” Duck typing guide
+- `docs/development/AzureFunctions.md` â€” Azure Functions integration
+- `docs/development/Serverless.md` â€” Serverless instrumentation
+- `docs/development/UpdatingTheSdk.md` â€” SDK updates
+
+**CI & Testing:**
+- `docs/development/CI/TroubleshootingCIFailures.md` â€” Investigating build/test failures in Azure DevOps
+- `docs/development/CI/RunSmokeTestsLocally.md` â€” Running smoke tests locally
+
+## Security & Configuration
+
+- Do not commit secrets; prefer env vars (`DD_*`). `.env` should not contain credentials.
+- Use `global.json` SDK; confirm with `dotnet --version`.
+
+## Glossary
+
+Common acronyms used in this repository:
+
+- **AAS** â€” Azure App Services
+- **AAP** â€” App and API Protection (formerly ASM, previously AppSec)
+- **AOT** â€” Ahead-of-Time (compilation)
+- **APM** â€” Application Performance Monitoring
+- **ASM** â€” Application Security Management (formerly AppSec; now AAP)
+- **CI** â€” Continuous Integration / CI Visibility
+- **CP** â€” Continuous Profiler
+- **DBM** â€” Database Monitoring
+- **DI** â€” Dynamic Instrumentation
+- **DSM** â€” Data Streams Monitoring
+- **IAST** â€” Interactive Application Security Testing
+- **JIT** â€” Just-in-Time (compiler)
+- **OTEL** â€” OpenTelemetry
+- **R2R** â€” ReadyToRun
+- **RASP** â€” Runtime Application Self-Protection
+- **RCM** â€” Remote Configuration Management
+- **RID** â€” Runtime Identifier
+- **TFM** â€” Target Framework Moniker
+- **WAF** â€” Web Application Firewall

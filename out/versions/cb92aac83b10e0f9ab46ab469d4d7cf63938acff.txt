@@ -1,0 +1,229 @@
+# PROJECT KNOWLEDGE BASE
+
+**Project:** oh-my-claudecode
+**Version:** 3.0.11
+**Purpose:** Multi-agent orchestration system for Claude Code CLI
+**Inspired by:** oh-my-opencode
+
+## OVERVIEW
+
+oh-my-claudecode is an enhancement system for Claude Code (Anthropic's official CLI) that adds multi-agent orchestration, persistence mechanisms, and advanced productivity features. Think "oh-my-zsh" for Claude Code.
+
+**Key Features:**
+- **ðŸš€ NEW: Intelligent Model Routing** - Orchestrator analyzes complexity and routes to optimal model (Haiku/Sonnet/Opus)
+- Multi-agent orchestration with specialized subagents
+- Persistent work loops (Ralph Loop)
+- State management for complex plans
+- Magic keyword detection (ultrawork, ultrathink, analyze, search)
+- Todo continuation enforcement
+- Rules injection from project/user config
+- Automatic edit error recovery
+
+## v2.0 INTELLIGENT MODEL ROUTING
+
+The orchestrator (always Opus) analyzes task complexity BEFORE delegation:
+
+| Task Type | Routes To | Example |
+|-----------|-----------|---------|
+| Simple lookup | **Haiku** | "Where is auth configured?" |
+| Module work | **Sonnet** | "Add validation to login form" |
+| Complex/risky | **Opus** | "Debug this race condition" |
+
+**All agents are adaptive** (except orchestrators). See `src/features/model-routing/` for implementation.
+
+## STRUCTURE
+
+```
+oh-my-claudecode/
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ agents/              # 12 agent definitions
+â”‚   â”‚   â”œâ”€â”€ definitions.ts   # Agent registry & configs
+â”‚   â”‚   â”œâ”€â”€ types.ts         # Agent type definitions
+â”‚   â”‚   â”œâ”€â”€ utils.ts         # Shared utilities
+â”‚   â”‚   â”œâ”€â”€ architect.ts     # Complex debugging/architecture
+â”‚   â”‚   â”œâ”€â”€ explore.ts       # Fast codebase search
+â”‚   â”‚   â”œâ”€â”€ researcher.ts    # Documentation research
+â”‚   â”‚   â”œâ”€â”€ executor.ts      # Focused execution
+â”‚   â”‚   â”œâ”€â”€ designer.ts      # UI/UX work
+â”‚   â”‚   â”œâ”€â”€ writer.ts        # Technical docs
+â”‚   â”‚   â”œâ”€â”€ vision.ts        # Visual analysis
+â”‚   â”‚   â”œâ”€â”€ critic.ts        # Critical plan review
+â”‚   â”‚   â”œâ”€â”€ analyst.ts       # Pre-planning analysis
+â”‚   â”‚   â”œâ”€â”€ orchestrator.ts  # Todo coordination
+â”‚   â”‚   â”œâ”€â”€ planner.ts       # Strategic planning
+â”‚   â”‚   â””â”€â”€ qa-tester.ts     # CLI/service testing with tmux
+â”‚   â”œâ”€â”€ hooks/               # 8 hook modules
+â”‚   â”‚   â”œâ”€â”€ keyword-detector/    # Magic keyword detection
+â”‚   â”‚   â”œâ”€â”€ ralph-loop/          # Self-referential work loops
+â”‚   â”‚   â”œâ”€â”€ todo-continuation/   # Task completion enforcement
+â”‚   â”‚   â”œâ”€â”€ edit-error-recovery/ # Edit failure handling
+â”‚   â”‚   â”œâ”€â”€ think-mode/          # Enhanced thinking modes
+â”‚   â”‚   â”œâ”€â”€ rules-injector/      # Rule file injection
+â”‚   â”‚   â”œâ”€â”€ orchestrator/        # Orchestrator behavior
+â”‚   â”‚   â”œâ”€â”€ auto-slash-command/  # Slash command detection
+â”‚   â”‚   â””â”€â”€ bridge.ts            # Shell hook bridge
+â”‚   â”œâ”€â”€ features/            # 6 feature modules
+â”‚   â”‚   â”œâ”€â”€ model-routing/       # ðŸ†• v2.0: Intelligent model routing
+â”‚   â”‚   â”‚   â”œâ”€â”€ types.ts         # Routing types & config
+â”‚   â”‚   â”‚   â”œâ”€â”€ signals.ts       # Complexity signal extraction
+â”‚   â”‚   â”‚   â”œâ”€â”€ scorer.ts        # Weighted complexity scoring
+â”‚   â”‚   â”‚   â”œâ”€â”€ rules.ts         # Routing rules engine
+â”‚   â”‚   â”‚   â”œâ”€â”€ router.ts        # Main routing logic
+â”‚   â”‚   â”‚   â””â”€â”€ prompts/         # Tier-specific prompt adaptations
+â”‚   â”‚   â”œâ”€â”€ boulder-state/       # Plan state management
+â”‚   â”‚   â”œâ”€â”€ context-injector/    # Context enhancement
+â”‚   â”‚   â”œâ”€â”€ background-agent/    # Background task management
+â”‚   â”‚   â”œâ”€â”€ builtin-skills/      # Bundled skill definitions
+â”‚   â”‚   â”œâ”€â”€ magic-keywords.ts    # Keyword processing
+â”‚   â”‚   â”œâ”€â”€ continuation-enforcement.ts
+â”‚   â”‚   â””â”€â”€ auto-update.ts       # Silent auto-update
+â”‚   â”œâ”€â”€ installer/           # Installation system
+â”‚   â”‚   â”œâ”€â”€ index.ts         # Main installer (SKILL_DEFINITIONS, etc.)
+â”‚   â”‚   â””â”€â”€ hooks.ts         # Hook generation
+â”‚   â””â”€â”€ index.ts             # Main exports
+â”œâ”€â”€ dist/                    # Build output (ESM)
+â””â”€â”€ .omc/                    # Runtime state directory
+    â”œâ”€â”€ plans/               # Planner plans
+    â””â”€â”€ notepads/            # Session notes
+```
+
+## WHERE TO LOOK
+
+| Task | Location | Notes |
+|------|----------|-------|
+| Add agent | `src/agents/` | Create .ts, add to agentDefinitions in definitions.ts |
+| Add hook | `src/hooks/` | Create dir, export from index.ts, add to bridge.ts |
+| Add feature | `src/features/` | Create dir, export from index.ts |
+| Add skill | `src/installer/index.ts` | Add to SKILL_DEFINITIONS |
+| Agent types | `src/agents/types.ts` | AgentDefinition, AgentMetadata interfaces |
+| Hook types | `src/hooks/<name>/types.ts` | Hook-specific types |
+| State mgmt | `src/features/boulder-state/` | Plan state and progress tracking |
+| Background tasks | `src/features/background-agent/` | BackgroundManager class |
+| Shell hooks | `src/hooks/bridge.ts` | processHook() entry point |
+
+## AGENTS
+
+| Agent | Model | Purpose | Key Traits |
+|-------|-------|---------|------------|
+| **architect** | Opus | Architecture, debugging | Deep analysis, root cause finding |
+| **researcher** | Sonnet | Documentation, research | Multi-repo analysis, doc lookup |
+| **explore** | Haiku | Fast codebase search | Quick pattern matching |
+| **executor** | Sonnet | Focused execution | Direct task implementation |
+| **designer** | Sonnet | UI/UX work | Component design, styling |
+| **writer** | Haiku | Technical docs | README, API docs |
+| **vision** | Sonnet | Visual analysis | Screenshots, diagrams |
+| **critic** | Opus | Plan review | Critical evaluation |
+| **analyst** | Opus | Pre-planning | Hidden requirements |
+| **orchestrator** | Sonnet | Todo coordination | Task delegation |
+| **planner** | Opus | Strategic planning | Interview-style planning |
+| **qa-tester** | Sonnet | CLI/service testing | Interactive tmux testing |
+
+## HOOKS
+
+| Hook | Event | Purpose |
+|------|-------|---------|
+| **keyword-detector** | UserPromptSubmit | Detect ultrawork/ultrathink/search/analyze |
+| **ralph-loop** | Stop | Enforce work continuation until completion |
+| **todo-continuation** | Stop | Block stop if todos remain |
+| **edit-error-recovery** | PostToolUse | Inject recovery hints on edit failures |
+| **think-mode** | UserPromptSubmit | Activate extended thinking |
+| **rules-injector** | PostToolUse (Read/Edit) | Inject matching rule files |
+| **orchestrator** | PreToolUse, PostToolUse | Enforce delegation, add verification |
+| **auto-slash-command** | UserPromptSubmit | Detect and expand /commands |
+
+## SKILLS
+
+| Skill | Description |
+|-------|-------------|
+| **orchestrator** | Master coordinator for complex tasks |
+| **default** | Multi-agent orchestration mode |
+| **ralph-loop** | Self-referential loop until completion |
+| **frontend-ui-ux** | Designer-turned-developer aesthetic |
+| **git-master** | Atomic commits, rebasing, history search |
+| **ultrawork** | Maximum performance parallel mode |
+
+## CONVENTIONS
+
+- **Runtime**: Node.js (not Bun)
+- **Build**: TypeScript with ESM output
+- **Package**: npm
+- **Testing**: Manual verification (no test framework)
+- **Hooks**: Shell-based (Claude Code native)
+- **State**: JSON files in `~/.claude/.omc/`
+- **Naming**: kebab-case directories, createXXXHook factories
+
+## ANTI-PATTERNS
+
+- **Direct implementation by orchestrator**: Must delegate via Task tool
+- **Skipping verification**: Always verify subagent claims
+- **Sequential when parallel possible**: Use multiple Task calls
+- **Batching todos**: Mark complete immediately
+- **Giant commits**: 3+ files = 2+ commits minimum
+- **Trusting self-reports**: Verify with own tool calls
+- **Stopping with incomplete todos**: Ralph Loop prevents this
+
+## COMMANDS
+
+```bash
+npm run build        # Build TypeScript
+npm run typecheck    # Type check only
+npm run install:dev  # Install to ~/.claude
+```
+
+## STATE FILES
+
+| File | Purpose |
+|------|---------|
+| `~/.claude/.omc/plan-state.json` | Active plan state |
+| `~/.claude/.omc/ralph.json` | Ralph Loop state |
+| `~/.claude/.omc/rules-injector/*.json` | Injected rules tracking |
+| `~/.claude/.omc/background-tasks/*.json` | Background task state |
+
+## CONFIGURATION
+
+Settings live in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      "~/.claude/omc/hooks/keyword-detector.sh"
+    ],
+    "Stop": [
+      "~/.claude/omc/hooks/todo-continuation.sh"
+    ]
+  }
+}
+```
+
+## SLASH COMMANDS
+
+| Command | Description |
+|---------|-------------|
+| `/oh-my-claudecode:default <task>` | Activate multi-agent orchestration |
+| `/oh-my-claudecode:ultrawork <task>` | Maximum performance mode |
+| `/oh-my-claudecode:plan <description>` | Start planning with Planner |
+| `/oh-my-claudecode:review [plan]` | Review plan with Critic |
+| `/oh-my-claudecode:ralph-loop <task>` | Self-referential loop |
+| `/oh-my-claudecode:cancel-ralph` | Cancel active Ralph Loop |
+| `/oh-my-claudecode:orchestrator <task>` | Complex task coordination |
+| `/oh-my-claudecode:deepsearch <query>` | Thorough codebase search |
+| `/oh-my-claudecode:analyze <target>` | Deep analysis |
+
+## COMPLEXITY HOTSPOTS
+
+| File | Lines | Description |
+|------|-------|-------------|
+| `src/installer/index.ts` | 2000+ | SKILL_DEFINITIONS, CLAUDE_MD_CONTENT |
+| `src/agents/definitions.ts` | 600+ | All agent configurations |
+| `src/hooks/bridge.ts` | 320+ | Main hook processor |
+| `src/features/boulder-state/storage.ts` | 200+ | Plan state management |
+
+## NOTES
+
+- **Claude Code Version**: Requires Claude Code CLI
+- **Installation**: `npx oh-my-claudecode install`
+- **Updates**: Silent auto-update checks
+- **Compatibility**: Designed for Claude Code, not OpenCode
+- **State Persistence**: Uses ~/.claude/.omc/ directory
+- **Hook System**: Shell scripts â†’ TypeScript bridge â†’ JSON output

@@ -1,0 +1,37 @@
+measure,group,value
+PRs,all,35446.0
+repositories,all,551.0
+merge rate,all,0.7594
+rejected PRs,all,8530.0
+PRs,Claude_Code,21558.0
+merge rate,Claude_Code,0.8259
+PRs,Copilot,10621.0
+merge rate,Copilot,0.6269
+PRs,Google_Jules,93.0
+merge rate,Google_Jules,0.4624
+PRs,OpenAI_Codex,3174.0
+merge rate,OpenAI_Codex,0.7593
+prevalence (file has category),Coding Style,0.6966
+merge rate with category,Coding Style,0.7578
+merge rate without category,Coding Style,0.763
+mean word share,Coding Style,
+prevalence (file has category),Project Structure,0.7858
+merge rate with category,Project Structure,0.7533
+merge rate without category,Project Structure,0.7815
+mean word share,Project Structure,
+prevalence (file has category),Workflow & Process,0.8492
+merge rate with category,Workflow & Process,0.7496
+merge rate without category,Workflow & Process,0.8142
+mean word share,Workflow & Process,
+prevalence (file has category),Architecture,0.6858
+merge rate with category,Architecture,0.7607
+merge rate without category,Architecture,0.7564
+mean word share,Architecture,
+prevalence (file has category),Evolution Context,0.157
+merge rate with category,Evolution Context,0.7385
+merge rate without category,Evolution Context,0.7632
+mean word share,Evolution Context,
+prevalence (file has category),Agent-Specific Rules,0.7163
+merge rate with category,Agent-Specific Rules,0.7413
+merge rate without category,Agent-Specific Rules,0.8049
+mean word share,Agent-Specific Rules,

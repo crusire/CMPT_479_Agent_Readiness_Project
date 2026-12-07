@@ -1,0 +1,30 @@
+# Parallel Code
+
+Electron desktop app â€” SolidJS frontend, Node.js backend. Published for **macOS and Linux only** (no Windows).
+
+## Stack
+
+- **Frontend:** SolidJS, TypeScript (strict), Vite
+- **Backend:** Node.js (Electron, node-pty)
+- **Package manager:** npm
+
+## Commands
+
+- `npm run dev` â€” start Electron app in dev mode
+- `npm run build` â€” build production Electron app
+- `npm run typecheck` â€” run TypeScript type checking
+
+## Project Structure
+
+- `src/` â€” SolidJS frontend (components, store, IPC, lib)
+- `src/lib/` â€” frontend utilities (IPC wrappers, window management, drag, zoom)
+- `electron/` â€” Electron main process (IPC handlers, preload)
+- `electron/ipc/` â€” backend IPC handlers (pty, git, tasks, persistence)
+- `src/store/` â€” app state management
+
+## Conventions
+
+- Functional components only (SolidJS signals/stores, no classes)
+- Electron IPC for all frontend-backend communication
+- IPC channel names defined in `electron/ipc/channels.ts` (shared enum)
+- `strict: true` TypeScript, no `any`
