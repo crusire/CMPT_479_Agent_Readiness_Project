@@ -4,7 +4,7 @@
 
 This repository contains the data pipeline and analysis for an empirical study of repository-level context files (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursorrules`). We ask whether the *kind* of instructions in these files is associated with whether pull requests (PRs) opened by AI coding agents get merged in real projects.
 
-> [Author names] · [Course, institution] · December 2026
+> Vincent Isaiah Wei, Kevin Le, Mark Vu · CMPT 479, Simon Fraser University · December 2026
 
 ---
 
@@ -14,7 +14,7 @@ We linked **35,446 agentic PRs from 551 GitHub repositories** to the exact conte
 
 - **No content category was positively associated with merging.** The six categories were not jointly significant (Wald χ²(6) = 10.76, p = 0.096).
 - **File length was not associated with merging** (OR 0.95 per SD, 95% CI [0.85, 1.08]).
-- **Evolution context was negatively associated** (OR 0.68 [0.51, 0.92], p = 0.011). However, this does not survive Bonferroni correction, and the same pattern appears in files the agent never reads, so it most likely reflects the project rather than the instructions.
+- **Evolution context was negatively associated** (OR 0.68 [0.51, 0.92], p = 0.011). However, this does not survive Bonferroni correction, the category could not be validated against hand labels (κ = 0.000), and the same pattern appears in files the agent never reads, so it most likely reflects the project rather than the instructions
 - **The placebo test failed:** content of files an agent does *not* load still predicted merging (p = 0.004). File content therefore tracks project characteristics, so all results should be read as associations, not causal effects.
 - **Lab vs. field:** our results agree with laboratory evidence that repository overviews don't help agents, but don't support the suggestion that workflow or constraint instructions improve outcomes.
 
@@ -26,8 +26,6 @@ We linked **35,446 agentic PRs from 551 GitHub repositories** to the exact conte
 | Coding Style | 69.7% | 1.34 [0.93, 1.93] |
 | Architecture | 68.6% | 0.89 [0.66, 1.20] |
 | Evolution Context | 15.7% | 0.68 [0.51, 0.92] |
-
-See the paper (`paper/`) for the full method, results and discussion.
 
 ---
 
@@ -197,7 +195,7 @@ Odds ratios for continuous predictors are per standard deviation. Calendar quart
 
 ## Data
 
-- **Source:** [AIDev](https://huggingface.co/datasets/hao-li/AIDev) (Li, Zhang & Hassan, MSR 2026). The snapshot we used has 7,685,281 agentic PRs across 957,209 repositories and six agents, created between [first date] and [last date], and was downloaded on [date]. It is much larger than the published version (932,791 PRs, cutoff August 2025).
+- **Source:** [AIDev](https://huggingface.co/datasets/hao-li/AIDev) (Li, Zhang & Hassan, MSR 2026). The snapshot we used has 7,685,281 agentic PRs across 957,209 repositories and six agents. It is much larger than the published version (932,791 PRs, cutoff August 2025).
 - **Not included in this repository:** the AIDev data, the cloned repositories (`repos/`) and the generated `out/` folder. They are large and can be regenerated with the scripts above. A suggested `.gitignore`:
 
   ```
@@ -225,15 +223,15 @@ The team hand-labeled 100 random sections.
 
 | Category | κ, round 1 | κ, round 2 |
 |---|---|---|
-| Coding Style | 0.875 | [ ] |
-| Workflow & Process | 0.860 | [ ] |
-| Architecture | 0.741 | [ ] |
-| Project Structure | 0.664 | [ ] |
-| Agent-Specific Rules | 0.482 | [ ] |
-| Evolution Context | 0.000 | [ ] |
-| **Mean** | **0.604** | **[ ]** |
+| Coding Style | 0.875 | 0.875 |
+| Workflow & Process | 0.860 | 0.920 |
+| Architecture | 0.741 | 0.658 |
+| Project Structure | 0.664 | 0.757 |
+| Agent-Specific Rules | 0.482 | 0.543 |
+| Evolution Context | 0.000 | 0.000 |
+| **Mean** | **0.604** | **0.626** |
 
-Round 2 used labels corrected against the codebook after round 1 revealed one annotator's errors.
+Round 2 used labels corrected against the codebook after round 1 revealed one annotator's errors. Corrections were made after seeing the LLM's round-1 labels, which may inflate round-2 agreement. Evolution context could not be validated: the hand labels marked 4 of 100 sections as evolution context and the classifier marked none.
 
 ---
 
@@ -241,7 +239,7 @@ Round 2 used labels corrected against the codebook after round 1 revealed one an
 
 - **Observational design:** results are associations, not causal effects, and the failed placebo test indicates confounding by project characteristics.
 - **Outcome:** merge status is a proxy for quality, and self-merges cannot be identified because AIDev records no merger.
-- **Labels:** labels come from a single LLM run, validated on 100 sections.
+- **Labels:** labels come from a single LLM run, validated on 100 sections; hand-label corrections were made after seeing the LLM's labels, and evolution context could not be validated (κ = 0.000).
 - **Missing control:** task type was not available in the AIDev snapshot.
 - **Copilot mapping:** Copilot's coding agent also reads `AGENTS.md` and `CLAUDE.md`, so its loaded content is understated.
 - **Scope:** only repositories with ≥500 stars, root-level context files and the default branch were analyzed. The sample is weighted toward Claude Code (54% of repositories).
@@ -274,13 +272,16 @@ If you use this code, please cite:
 
 ```bibtex
 @misc{agentsmd2026,
-  title  = {What Makes an Effective AGENTS.md? Context-File Content and the Acceptance of Agentic Pull Requests},
-  author = {[Author names]},
-  year   = {2026},
-  note   = {[Course, institution]}
+  title        = {What Makes an Effective AGENTS.md? Context-File Content and the Acceptance of Agentic Pull Requests},
+  author       = {Wei, Vincent Isaiah and Le, Kevin and Vu, Mark},
+  year         = {2026},
+  note         = {CMPT 479 course project, Simon Fraser University},
+  howpublished = {\url{https://github.com/crusire/CMPT_479_Agent_Readiness_Project}}
 }
 ```
 
 ## License
 
-[Choose a license, e.g. MIT.] The AIDev data is subject to its own license on Hugging Face.
+The code in this repository is released under the [MIT License](LICENSE).
+
+This license covers only the scripts written for this project. It does not cover the AIDev dataset, which is distributed under its own terms (see the [dataset card](https://huggingface.co/datasets/hao-li/AIDev)), or the context files from the studied repositories, which belong to their original authors and are not redistributed here.
