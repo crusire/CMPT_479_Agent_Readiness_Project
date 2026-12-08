@@ -1,7 +1,7 @@
 category,human_yes,llm_yes,agreement,kappa
 Coding Style,22,18,0.96,0.875
-Project Structure,34,24,0.86,0.664
-Workflow & Process,50,47,0.93,0.86
-Architecture,39,33,0.88,0.741
-Evolution Context,11,0,0.89,0.0
-Agent-Specific Rules,17,24,0.83,0.482
+Project Structure,25,24,0.91,0.757
+Workflow & Process,47,47,0.96,0.92
+Architecture,32,33,0.85,0.658
+Evolution Context,4,0,0.96,0.0
+Agent-Specific Rules,17,24,0.85,0.543
